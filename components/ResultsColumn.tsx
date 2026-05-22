@@ -1,0 +1,82 @@
+import type { Step } from "@/lib/types"
+import { STEP_LABELS } from "@/lib/constants"
+import EmptyState from "./steps/EmptyState"
+import StepJD from "./steps/StepJD"
+import StepResumes from "./steps/StepResumes"
+import StepRanking from "./steps/StepRanking"
+import StepDetail from "./steps/StepDetail"
+
+interface Props {
+  demoMode: boolean
+  demoStep: Step
+  demoSelectedIdx: number
+  onDemoStepChange: (s: Step) => void
+  onDemoSelect: (i: number) => void
+  step: Step
+  onStepChange: (s: Step) => void
+  selectedIdx: number
+  onSelect: (i: number) => void
+  files: string[]
+}
+
+export default function ResultsColumn({
+  demoMode, demoStep, demoSelectedIdx, onDemoStepChange, onDemoSelect,
+  step, onStepChange, selectedIdx, onSelect, files,
+}: Props) {
+  const activeStep = demoMode ? demoStep : step
+
+  return (
+    <div className="flex-1 flex flex-col overflow-hidden">
+
+      {/* Step bar */}
+      <div className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-700 flex flex-shrink-0">
+        {STEP_LABELS.map((label, i) => {
+          const s = (i + 1) as Step
+          const realDone = !demoMode && step > s
+          const isActive = activeStep === s
+          const clickable = demoMode
+
+          return (
+            <button
+              key={label}
+              onClick={() => { if (demoMode) onDemoStepChange(s) }}
+              disabled={!clickable}
+              className={`flex-1 py-2.5 text-center text-[10px] font-medium border-b-2 transition-colors ${
+                realDone
+                  ? "text-green-600 border-green-500"
+                  : isActive
+                  ? "text-indigo-600 dark:text-indigo-400 border-indigo-600 dark:border-indigo-400"
+                  : demoMode
+                  ? "text-slate-500 dark:text-slate-400 border-transparent hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
+                  : "text-slate-300 dark:text-slate-700 border-transparent cursor-not-allowed"
+              }`}
+            >
+              {realDone ? `✓ ${label}` : `${i + 1}. ${label}`}
+            </button>
+          )
+        })}
+      </div>
+
+      {/* Step content */}
+      <div className="flex-1 overflow-y-auto">
+        {demoMode ? (
+          <>
+            {demoStep === 1 && <StepJD />}
+            {demoStep === 2 && <StepResumes files={[]} />}
+            {demoStep === 3 && <StepRanking onSelect={i => { onDemoSelect(i); onDemoStepChange(4) }} />}
+            {demoStep === 4 && <StepDetail selectedIdx={demoSelectedIdx} onSelect={onDemoSelect} />}
+          </>
+        ) : (
+          <>
+            {step === 0 && <EmptyState />}
+            {step === 1 && <StepJD />}
+            {step === 2 && <StepResumes files={files} />}
+            {step === 3 && <StepRanking onSelect={i => { onSelect(i); onStepChange(4) }} />}
+            {step === 4 && <StepDetail selectedIdx={selectedIdx} onSelect={onSelect} />}
+          </>
+        )}
+      </div>
+
+    </div>
+  )
+}
