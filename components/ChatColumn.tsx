@@ -1,0 +1,118 @@
+"use client"
+
+import { useRef, useEffect } from "react"
+import ConfigPanel from "./ConfigPanel"
+
+interface Message {
+  id: string
+  role: string
+  content: string
+}
+
+interface Props {
+  configOpen: boolean
+  jd: string
+  files: string[]
+  onConfigToggle: () => void
+  onJdChange: (val: string) => void
+  onFilesAdd: (names: string[]) => void
+  onAnalyze: () => void
+  messages: Message[]
+  isLoading: boolean
+  chatInput: string
+  onInputChange: (val: string) => void
+  onSend: (e: React.SyntheticEvent) => void
+}
+
+export default function ChatColumn({
+  configOpen, jd, files, onConfigToggle, onJdChange, onFilesAdd, onAnalyze,
+  messages, isLoading, chatInput, onInputChange, onSend,
+}: Props) {
+  const bottomRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: "smooth" })
+  }, [messages])
+
+  return (
+    <div className="w-[42%] flex flex-col bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-700">
+
+      <ConfigPanel
+        open={configOpen}
+        jd={jd}
+        files={files}
+        onToggle={onConfigToggle}
+        onJdChange={onJdChange}
+        onFilesAdd={onFilesAdd}
+        onAnalyze={onAnalyze}
+      />
+
+      {/* Messages */}
+      <div className="flex-1 overflow-y-auto px-4 py-4">
+        {messages.length === 0 ? (
+          <div className="flex flex-col items-center justify-center h-full gap-3 text-center">
+            <div className="text-4xl">🎯</div>
+            <p className="text-sm font-medium text-slate-600 dark:text-slate-300">Hi, I'm your AI Recruitment Assistant</p>
+            <p className="text-xs text-slate-400 dark:text-slate-500 leading-relaxed">
+              Add a JD and upload resumes above,<br />then ask me anything after the analysis.
+            </p>
+          </div>
+        ) : (
+          <div className="space-y-3">
+            {messages.map(msg => (
+              <div key={msg.id} className={`flex gap-2 ${msg.role === "user" ? "justify-end" : "justify-start"}`}>
+                {msg.role === "assistant" && (
+                  <div className="w-7 h-7 rounded-full bg-indigo-600 flex items-center justify-center text-white text-[10px] font-bold shrink-0 mt-0.5">AI</div>
+                )}
+                <div className={`max-w-[80%] px-3 py-2 rounded-2xl text-xs leading-relaxed whitespace-pre-wrap ${
+                  msg.role === "user"
+                    ? "bg-indigo-600 text-white rounded-br-sm"
+                    : "bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 shadow-sm border border-slate-200 dark:border-slate-700 rounded-bl-sm"
+                }`}>
+                  {msg.content.replace(/<think>[\s\S]*?<\/think>/g, "").trim()}
+                </div>
+                {msg.role === "user" && (
+                  <div className="w-7 h-7 rounded-full bg-slate-200 dark:bg-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300 text-[10px] font-bold shrink-0 mt-0.5">You</div>
+                )}
+              </div>
+            ))}
+            {isLoading && (
+              <div className="flex gap-2">
+                <div className="w-7 h-7 rounded-full bg-indigo-600 flex items-center justify-center text-white text-[10px] font-bold shrink-0 mt-0.5">AI</div>
+                <div className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-sm px-3 py-2.5 rounded-2xl rounded-bl-sm flex gap-1 items-center">
+                  {[0, 150, 300].map(d => (
+                    <div key={d} className="w-1.5 h-1.5 bg-slate-400 dark:bg-slate-500 rounded-full animate-bounce" style={{ animationDelay: `${d}ms` }} />
+                  ))}
+                </div>
+              </div>
+            )}
+            <div ref={bottomRef} />
+          </div>
+        )}
+      </div>
+
+      {/* Input */}
+      <div className="border-t border-slate-200 dark:border-slate-700 px-3 py-3 flex-shrink-0">
+        <form onSubmit={onSend} className="flex gap-2 items-end">
+          <textarea
+            className="flex-1 border border-slate-200 dark:border-slate-600 rounded-xl px-3 py-2 text-xs text-slate-800 dark:text-slate-100 bg-white dark:bg-slate-800 outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 dark:focus:ring-indigo-900 transition resize-none placeholder:text-slate-400 dark:placeholder:text-slate-500"
+            rows={2}
+            value={chatInput}
+            onChange={e => onInputChange(e.target.value)}
+            onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); onSend(e) } }}
+            placeholder={"Ask a follow-up, e.g. Why is Zhang San ranked first?\n(Enter to send · Shift+Enter for new line)"}
+            disabled={isLoading}
+          />
+          <button
+            type="submit"
+            disabled={isLoading || !chatInput.trim()}
+            className="bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-200 dark:disabled:bg-slate-700 text-white disabled:text-slate-400 dark:disabled:text-slate-500 px-4 py-2 rounded-xl text-xs font-medium transition self-end"
+          >
+            Send
+          </button>
+        </form>
+      </div>
+
+    </div>
+  )
+}
