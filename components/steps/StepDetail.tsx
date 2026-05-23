@@ -1,24 +1,54 @@
 import { CANDIDATES } from "@/data/candidates"
+import type { WorkflowResult } from "@/lib/types"
 
 interface Props {
+  result?: WorkflowResult | null
   selectedIdx: number
   onSelect: (index: number) => void
 }
 
-export default function StepDetail({ selectedIdx, onSelect }: Props) {
-  const c = CANDIDATES[selectedIdx]
+function percent(value?: number) {
+  return Math.round((value ?? 0) * 100)
+}
+
+export default function StepDetail({ result, selectedIdx, onSelect }: Props) {
+  const backendCandidates = result?.leaderboard?.map(candidate => {
+    const guide = result.interviewer_guides.find(item => item.candidate_name === candidate.name)
+    const score = candidate.scoring_breakdown?.finalScore ?? 0
+
+    return {
+      name: candidate.name,
+      score,
+      medal: `#${candidate.rank ?? 0}`,
+      skills: [
+        { name: "Hard skills", score: percent(candidate.scoring_breakdown?.hardSkillScore) },
+        { name: "Soft skills", score: percent(candidate.scoring_breakdown?.softSkillScore) },
+        { name: "Experience", score: percent(candidate.scoring_breakdown?.experienceScore) },
+        { name: "Education", score: percent(candidate.scoring_breakdown?.educationScore) },
+        { name: "Semantic fit", score: percent(candidate.scoring_breakdown?.semanticScore) },
+      ],
+      strengths: [
+        candidate.seniority_level ? `Seniority: ${candidate.seniority_level}` : "",
+        candidate.years_experience ? `${candidate.years_experience} years experience` : "",
+        candidate.hard_skills?.length ? `Skills: ${candidate.hard_skills.join(", ")}` : "",
+      ].filter(Boolean).join(". ") || candidate.raw_summary || "No strengths summary was returned.",
+      weakness: guide?.gaps?.join(" ") || "No major gaps were returned.",
+      questions: [...(guide?.technical_questions ?? []), ...(guide?.behavioral_questions ?? [])],
+    }
+  })
+
+  const candidates = backendCandidates?.length ? backendCandidates : CANDIDATES
+  const c = candidates[Math.min(selectedIdx, candidates.length - 1)]
   const r = 36
   const circ = 2 * Math.PI * r
   const offset = circ - (c.score / 100) * circ
 
   return (
     <div className="p-5 flex flex-col gap-4">
-
-      {/* Candidate tabs */}
       <div className="flex gap-2 flex-wrap">
-        {CANDIDATES.map((cand, i) => (
+        {candidates.map((cand, i) => (
           <button
-            key={cand.name}
+            key={`${cand.name}-${i}`}
             onClick={() => onSelect(i)}
             className={`text-xs px-3 py-1 rounded-full border transition ${
               i === selectedIdx
@@ -31,7 +61,6 @@ export default function StepDetail({ selectedIdx, onSelect }: Props) {
         ))}
       </div>
 
-      {/* Score ring + skill bars */}
       <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl p-4 flex gap-5 items-center">
         <div className="shrink-0 flex flex-col items-center gap-1">
           <svg width="90" height="90" viewBox="0 0 90 90">
@@ -51,7 +80,7 @@ export default function StepDetail({ selectedIdx, onSelect }: Props) {
             <text x="45" y="41" textAnchor="middle" fontSize="18" fontWeight="700" fill="var(--svg-score-text)">{c.score}</text>
             <text x="45" y="54" textAnchor="middle" fontSize="9" fill="var(--svg-score-sub)">Overall</text>
           </svg>
-          <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">{c.name} {c.medal}</span>
+          <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">{c.name}</span>
         </div>
 
         <div className="flex-1 flex flex-col gap-2">
@@ -64,7 +93,7 @@ export default function StepDetail({ selectedIdx, onSelect }: Props) {
               <div className="bg-slate-100 dark:bg-slate-700 rounded-full h-1.5">
                 <div
                   className="h-1.5 rounded-full"
-                  style={{ width: `${s.score}%`, background: "linear-gradient(90deg,#6366f1,#818cf8)", transition: "width .5s ease" }}
+                  style={{ width: `${Math.max(0, Math.min(100, s.score))}%`, background: "linear-gradient(90deg,#6366f1,#818cf8)", transition: "width .5s ease" }}
                 />
               </div>
             </div>
@@ -72,9 +101,8 @@ export default function StepDetail({ selectedIdx, onSelect }: Props) {
         </div>
       </div>
 
-      {/* Analysis report */}
       <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl p-4">
-        <p className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 mb-2">📋 Analysis Report</p>
+        <p className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 mb-2">Analysis Report</p>
         <p className="text-xs text-slate-700 dark:text-slate-200 leading-relaxed">
           <span className="text-green-600 dark:text-green-400 font-medium">Strengths: </span>{c.strengths}
         </p>
@@ -83,9 +111,8 @@ export default function StepDetail({ selectedIdx, onSelect }: Props) {
         </p>
       </div>
 
-      {/* Interview questions */}
       <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl p-4">
-        <p className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 mb-3">💬 Recommended Interview Questions</p>
+        <p className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 mb-3">Recommended Interview Questions</p>
         <div className="flex flex-col gap-2.5">
           {c.questions.map((q, i) => (
             <div key={i} className="flex gap-2.5">
@@ -97,7 +124,6 @@ export default function StepDetail({ selectedIdx, onSelect }: Props) {
           ))}
         </div>
       </div>
-
     </div>
   )
 }

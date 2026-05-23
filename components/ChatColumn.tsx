@@ -15,8 +15,10 @@ interface Props {
   files: string[]
   onConfigToggle: () => void
   onJdChange: (val: string) => void
-  onFilesAdd: (names: string[]) => void
+  onFilesAdd: (files: File[]) => void
   onAnalyze: () => void
+  analysisError?: string
+  isAnalyzing?: boolean
   messages: Message[]
   isLoading: boolean
   chatInput: string
@@ -25,7 +27,7 @@ interface Props {
 }
 
 export default function ChatColumn({
-  configOpen, jd, files, onConfigToggle, onJdChange, onFilesAdd, onAnalyze,
+  configOpen, jd, files, onConfigToggle, onJdChange, onFilesAdd, onAnalyze, analysisError, isAnalyzing,
   messages, isLoading, chatInput, onInputChange, onSend,
 }: Props) {
   const bottomRef = useRef<HTMLDivElement>(null)
@@ -45,6 +47,8 @@ export default function ChatColumn({
         onJdChange={onJdChange}
         onFilesAdd={onFilesAdd}
         onAnalyze={onAnalyze}
+        analysisError={analysisError}
+        isAnalyzing={isAnalyzing}
       />
 
       {/* Messages */}
@@ -52,7 +56,7 @@ export default function ChatColumn({
         {messages.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-full gap-3 text-center">
             <div className="text-4xl">🎯</div>
-            <p className="text-sm font-medium text-slate-600 dark:text-slate-300">Hi, I'm your AI Recruitment Assistant</p>
+            <p className="text-sm font-medium text-slate-600 dark:text-slate-300">Hi, I am your AI Recruitment Assistant</p>
             <p className="text-xs text-slate-400 dark:text-slate-500 leading-relaxed">
               Add a JD and upload resumes above,<br />then ask me anything after the analysis.
             </p>
