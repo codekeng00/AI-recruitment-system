@@ -64,8 +64,8 @@ export default function ConfigPanel({
 
       {files.length > 0 && (
         <div className="flex flex-wrap gap-1.5 mt-2">
-          {files.map(f => (
-            <span key={f} className="bg-indigo-100 dark:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300 text-[9px] rounded px-1.5 py-0.5">
+          {files.map((f, index) => (
+            <span key={`${f}-${index}`} className="bg-indigo-100 dark:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300 text-[9px] rounded px-1.5 py-0.5">
               {f}
             </span>
           ))}

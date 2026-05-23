@@ -27,8 +27,8 @@ export default function StepJD({ profile, isLoading }: Props) {
           {profile?.role ?? "Identified Core Skills"}
         </p>
         <div className="flex flex-wrap gap-2">
-          {skills.map(tag => (
-            <span key={tag} className="bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400 border border-indigo-100 dark:border-indigo-800 text-xs rounded-full px-3 py-0.5">
+          {skills.map((tag, index) => (
+            <span key={`${tag}-${index}`} className="bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400 border border-indigo-100 dark:border-indigo-800 text-xs rounded-full px-3 py-0.5">
               {tag}
             </span>
           ))}

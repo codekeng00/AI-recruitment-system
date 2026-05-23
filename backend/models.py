@@ -47,6 +47,7 @@ class CandidateProfile:
     project_summaries: list[str] = field(default_factory=list)
     seniority_level: str = "Unknown"
     raw_summary: str = ""
+    skill_matrix: dict[str, Any] = field(default_factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -59,6 +60,7 @@ class CandidateProfile:
             "project_summaries": self.project_summaries,
             "seniority_level": self.seniority_level,
             "raw_summary": self.raw_summary,
+            "skill_matrix": self.skill_matrix,
         }
 
 
@@ -87,11 +89,17 @@ class LeaderboardEntry:
     rank: int
     candidate: CandidateProfile
     scoring_breakdown: ScoreBreakdown
+    match_evidence: list[str] = field(default_factory=list)
+    recommendation: str = ""
+    linkedin_outreach: str = ""
 
     def to_dict(self) -> dict[str, Any]:
         payload = self.candidate.to_dict()
         payload["rank"] = self.rank
         payload["scoring_breakdown"] = self.scoring_breakdown.to_dict()
+        payload["match_evidence"] = self.match_evidence
+        payload["recommendation"] = self.recommendation
+        payload["linkedin_outreach"] = self.linkedin_outreach
         return payload
 
 

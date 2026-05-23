@@ -11,10 +11,12 @@ E. Reporter
 from __future__ import annotations
 
 import math
+import os
 import re
 from collections import Counter
 from dataclasses import asdict
 from typing import Iterable
+from urllib.parse import urlparse
 
 from .models import (
     CandidateProfile,
@@ -84,6 +86,30 @@ SOFT_SKILL_KEYWORDS = [
     "analytical thinking",
 ]
 
+KEYWORD_ALIASES = {
+    "communication": ["communicated", "communicates", "presentation", "stakeholder", "stakeholders", "written"],
+    "leadership": ["led", "lead", "leading", "managed", "manager", "mentored", "owned", "ownership"],
+    "collaboration": ["collaborated", "cross-functional", "cross functional", "partnered"],
+    "teamwork": ["team", "teams", "teammates"],
+    "problem solving": ["troubleshot", "debugged", "resolved", "diagnosed"],
+    "mentoring": ["mentored", "coached", "trained"],
+    "stakeholder management": ["stakeholders", "stakeholder alignment", "business partners"],
+    "analytical thinking": ["analysis", "analytics", "analytical"],
+    "langchain": ["langchain", "lang chain"],
+    "machine learning": ["ml", "models", "modeling"],
+    "data engineering": ["pipelines", "data pipeline", "etl"],
+    "system design": ["architecture", "architected"],
+}
+
+BIAS_PATTERNS = [
+    r"\b(?:male|female|man|woman|nonbinary|non-binary)\b",
+    r"\b(?:asian|black|white|hispanic|latino|latina|malay|chinese|indian)\b",
+    r"\b(?:muslim|christian|buddhist|hindu|jewish)\b",
+    r"\b(?:single|married|divorced)\b",
+    r"\b(?:age|aged)\s*[:\-]?\s*\d{1,3}\b",
+    r"\b\d{1,3}\s*(?:years old|y/o)\b",
+]
+
 INDUSTRY_KEYWORDS = [
     "fintech",
     "healthcare",
@@ -109,9 +135,13 @@ EDUCATION_PATTERNS = [
     (r"\b(diploma|associate)\b", "Diploma"),
 ]
 
+VECTOR_SIZE = 384
+COLLECTION_NAME = "candidate_profiles"
+
 
 def _normalize_skill(skill: str) -> str:
     aliases = {
+        "langchain": "LangChain",
         "next.js": "Next.js",
         "node.js": "Node.js",
         "ci/cd": "CI/CD",
@@ -133,10 +163,23 @@ def _find_keywords(text: str, keywords: Iterable[str]) -> list[str]:
     lowered = text.lower()
     found = []
     for keyword in keywords:
-        pattern = r"(?<![a-z0-9+#])" + re.escape(keyword.lower()) + r"(?![a-z0-9+#])"
-        if re.search(pattern, lowered):
+        normalized_keyword = keyword.lower()
+        terms = [normalized_keyword, *KEYWORD_ALIASES.get(normalized_keyword, [])]
+        if any(_contains_term(lowered, term) for term in terms):
             found.append(_normalize_skill(keyword))
     return sorted(set(found), key=str.lower)
+
+
+def _contains_term(lowered_text: str, term: str) -> bool:
+    pattern = r"(?<![a-z0-9+#])" + re.escape(term.lower()) + r"(?![a-z0-9+#])"
+    return bool(re.search(pattern, lowered_text))
+
+
+def _redact_bias_attributes(text: str) -> str:
+    redacted = text
+    for pattern in BIAS_PATTERNS:
+        redacted = re.sub(pattern, "[redacted]", redacted, flags=re.I)
+    return redacted
 
 
 def _extract_years(text: str) -> float | None:
@@ -167,7 +210,7 @@ def _extract_role(job_description: str) -> str:
     for pattern in title_patterns:
         match = re.search(pattern, job_description, flags=re.I)
         if match:
-            return match.group(1).strip(" -:")[:80]
+            return re.split(r"[.;\n\r]", match.group(1).strip(" -:"))[0][:80]
     first_line = next((line.strip() for line in job_description.splitlines() if line.strip()), "")
     return first_line[:80] if first_line else "Unknown role"
 
@@ -196,6 +239,23 @@ def _cosine_from_counts(left: Counter[str], right: Counter[str]) -> float:
     if not left_norm or not right_norm:
         return 0.0
     return numerator / (left_norm * right_norm)
+
+
+def _hash_embedding(text: str) -> list[float]:
+    vector = [0.0] * VECTOR_SIZE
+    for token in _tokenize(text):
+        hash_value = 2166136261
+        for char in token:
+            hash_value ^= ord(char)
+            hash_value = (hash_value * 16777619) & 0xFFFFFFFF
+        vector[abs(hash_value) % VECTOR_SIZE] += 1.0
+
+    norm = math.sqrt(sum(value * value for value in vector)) or 1.0
+    return [value / norm for value in vector]
+
+
+def _cosine_from_vectors(left: list[float], right: list[float]) -> float:
+    return sum(left_value * right_value for left_value, right_value in zip(left, right))
 
 
 class JDAnalystAgent:
@@ -256,35 +316,86 @@ class ResumeIngestorAgent:
         resume_text: str,
         requirement_profile: RequirementProfile,
     ) -> CandidateProfile:
-        hard_pool = _dedupe(requirement_profile.hard_skills + _find_keywords(resume_text, HARD_SKILL_KEYWORDS))
-        soft_pool = _dedupe(requirement_profile.soft_skills + _find_keywords(resume_text, SOFT_SKILL_KEYWORDS))
-        resume_hard = _find_keywords(resume_text, [skill.lower() for skill in hard_pool])
-        resume_soft = _find_keywords(resume_text, [skill.lower() for skill in soft_pool])
+        clean_resume_text = _redact_bias_attributes(resume_text)
+        hard_pool = _dedupe(requirement_profile.hard_skills + HARD_SKILL_KEYWORDS)
+        soft_pool = _dedupe(requirement_profile.soft_skills + SOFT_SKILL_KEYWORDS)
+        resume_hard = _find_keywords(clean_resume_text, [skill.lower() for skill in hard_pool])
+        resume_soft = _find_keywords(clean_resume_text, [skill.lower() for skill in soft_pool])
         years = _extract_years(resume_text)
 
         return CandidateProfile(
             id=f"candidate-{index}",
             name=self._extract_name(resume_text, index),
             years_experience=years,
-            education=_extract_education(resume_text),
+            education=_extract_education(clean_resume_text),
             hard_skills=resume_hard,
             soft_skills=resume_soft,
-            project_summaries=self._extract_projects(resume_text),
+            project_summaries=self._extract_projects(clean_resume_text),
             seniority_level=self._seniority_from_years(years),
-            raw_summary=self._summarize(resume_text),
+            raw_summary=self._summarize(clean_resume_text),
+            skill_matrix={
+                "matched_hard_skills": self._matched(requirement_profile.hard_skills, resume_hard),
+                "matched_soft_skills": self._matched(requirement_profile.soft_skills, resume_soft),
+                "missing_hard_skills": self._missing(requirement_profile.hard_skills, resume_hard),
+                "missing_soft_skills": self._missing(requirement_profile.soft_skills, resume_soft),
+            },
         )
 
     @staticmethod
     def _extract_name(resume_text: str, index: int) -> str:
-        match = re.search(r"(?:name|candidate)\s*:\s*([^\n\r]+)", resume_text, flags=re.I)
-        if match:
-            return match.group(1).strip()[:80]
+        label_match = re.search(
+            r"^\s*(?:full\s+name|candidate\s+name|candidate|name|resume\s*\d*)\s*[:\-]\s*([^\n\r]+)",
+            resume_text,
+            flags=re.I | re.M,
+        )
+        if label_match:
+            name = ResumeIngestorAgent._clean_candidate_name(label_match.group(1))
+            if name:
+                return name
 
         for line in resume_text.splitlines():
-            clean = line.strip()
-            if clean and len(clean.split()) <= 5 and not re.search(r"resume|profile|summary", clean, flags=re.I):
-                return clean[:80]
+            name = ResumeIngestorAgent._clean_candidate_name(line)
+            if name and ResumeIngestorAgent._looks_like_person_name(name):
+                return name
         return f"Candidate {index}"
+
+    @staticmethod
+    def _clean_candidate_name(text: str) -> str:
+        clean = re.sub(r"\s+", " ", text).strip(" \t:-|")
+        if not clean:
+            return ""
+        clean = re.split(r"\s{2,}|\s[|\u2022]\s|\t", clean, maxsplit=1)[0].strip(" \t:-|")
+        clean = re.sub(r"\s*\([^)]*\)\s*$", "", clean).strip(" \t:-|")
+        clean = re.sub(
+            r"\s*(?:email|phone|mobile|tel|linkedin|github|portfolio)\s*[:\-].*$",
+            "",
+            clean,
+            flags=re.I,
+        ).strip(" \t:-|")
+        return clean[:80]
+
+    @staticmethod
+    def _looks_like_person_name(text: str) -> bool:
+        if not text or len(text) > 80:
+            return False
+        if re.search(r"[@/\\]|\d", text):
+            return False
+        if re.search(r"[.!?;]", text):
+            return False
+        if re.search(
+            r"\b(?:resume|curriculum vitae|cv|profile|summary|objective|experience|employment|"
+            r"education|skills?|technical|projects?|certifications?|contact|phone|email|"
+            r"linkedin|github|portfolio|developer|engineer|manager|analyst|consultant|"
+            r"python|java|javascript|typescript|sql|aws|react|node)\b",
+            text,
+            flags=re.I,
+        ):
+            return False
+        tokens = text.split()
+        if not 2 <= len(tokens) <= 5:
+            return False
+        name_token = r"[A-Za-z][A-Za-z'.-]*"
+        return all(re.fullmatch(name_token, token) for token in tokens)
 
     @staticmethod
     def _extract_projects(resume_text: str) -> list[str]:
@@ -313,6 +424,16 @@ class ResumeIngestorAgent:
         compact = re.sub(r"\s+", " ", resume_text).strip()
         return compact[:800]
 
+    @staticmethod
+    def _matched(required: list[str], actual: list[str]) -> list[str]:
+        actual_keys = {item.lower() for item in actual}
+        return [item for item in required if item.lower() in actual_keys]
+
+    @staticmethod
+    def _missing(required: list[str], actual: list[str]) -> list[str]:
+        actual_keys = {item.lower() for item in actual}
+        return [item for item in required if item.lower() not in actual_keys]
+
 
 class MatcherScorerAgent:
     """Module C: applies semantic similarity and weighted logical scoring."""
@@ -323,20 +444,79 @@ class MatcherScorerAgent:
         requirement_profile: RequirementProfile,
         candidates: list[CandidateProfile],
     ) -> tuple[list[LeaderboardEntry], str]:
-        jd_counter = Counter(_tokenize(job_description + " " + " ".join(requirement_profile.hard_skills)))
+        semantic_scores, vector_store_status = self._semantic_scores(job_description, requirement_profile, candidates)
         leaderboard = []
 
-        for candidate in candidates:
-            candidate_counter = Counter(_tokenize(" ".join(map(str, asdict(candidate).values()))))
-            semantic_score = _cosine_from_counts(jd_counter, candidate_counter)
+        for index, candidate in enumerate(candidates):
+            semantic_score = semantic_scores[index] if index < len(semantic_scores) else 0.0
             breakdown = self._score_candidate(requirement_profile, candidate, semantic_score)
-            leaderboard.append(LeaderboardEntry(rank=0, candidate=candidate, scoring_breakdown=breakdown))
+            evidence = self._match_evidence(requirement_profile, candidate, breakdown)
+            leaderboard.append(
+                LeaderboardEntry(
+                    rank=0,
+                    candidate=candidate,
+                    scoring_breakdown=breakdown,
+                    match_evidence=evidence,
+                    recommendation=self._recommendation(requirement_profile, candidate, breakdown, evidence),
+                    linkedin_outreach=self._linkedin_outreach(requirement_profile, candidate),
+                )
+            )
 
         leaderboard.sort(key=lambda entry: entry.scoring_breakdown.final_score, reverse=True)
         for rank, entry in enumerate(leaderboard, start=1):
             entry.rank = rank
 
-        return leaderboard, "local_counter_vector_similarity"
+        return leaderboard, vector_store_status
+
+    @staticmethod
+    def _semantic_scores(
+        job_description: str,
+        requirement_profile: RequirementProfile,
+        candidates: list[CandidateProfile],
+    ) -> tuple[list[float], str]:
+        jd_text = job_description + " " + " ".join(requirement_profile.hard_skills)
+        jd_embedding = _hash_embedding(jd_text)
+        candidate_texts = [" ".join(map(str, asdict(candidate).values())) for candidate in candidates]
+        candidate_embeddings = [_hash_embedding(text) for text in candidate_texts]
+        fallback_scores = [_cosine_from_vectors(jd_embedding, embedding) for embedding in candidate_embeddings]
+
+        try:
+            import chromadb
+        except ImportError:
+            jd_counter = Counter(_tokenize(jd_text))
+            return (
+                [
+                    _cosine_from_counts(jd_counter, Counter(_tokenize(candidate_text)))
+                    for candidate_text in candidate_texts
+                ],
+                "chroma_unavailable:package_missing; local_counter_vector_similarity_fallback",
+            )
+
+        try:
+            chroma_url = os.getenv("CHROMA_URL", "http://localhost:8000")
+            parsed = urlparse(chroma_url)
+            client = chromadb.HttpClient(
+                host=parsed.hostname or "localhost",
+                port=parsed.port or 8000,
+                ssl=parsed.scheme == "https",
+            )
+            collection = client.get_or_create_collection(COLLECTION_NAME)
+            collection.upsert(
+                ids=[candidate.id for candidate in candidates],
+                documents=candidate_texts,
+                metadatas=[{"name": candidate.name} for candidate in candidates],
+                embeddings=candidate_embeddings,
+            )
+            query = collection.query(query_embeddings=[jd_embedding], n_results=len(candidates))
+            ids = query.get("ids", [[]])[0]
+            distances = query.get("distances", [[]])[0]
+            by_id = {
+                candidate_id: max(0.0, 1.0 - float(distances[index]))
+                for index, candidate_id in enumerate(ids)
+            }
+            return [by_id.get(candidate.id, 0.0) for candidate in candidates], f"chroma:{chroma_url}"
+        except Exception as exc:
+            return fallback_scores, f"chroma_unavailable:{exc}; local_hash_vector_similarity_fallback"
 
     @staticmethod
     def _score_candidate(
@@ -384,6 +564,66 @@ class MatcherScorerAgent:
             return 0.0
         order = {"Diploma": 1, "Bachelor's degree": 2, "Master's degree": 3, "PhD": 4}
         return 1.0 if order.get(candidate, 0) >= order.get(required, 0) else 0.5
+
+    @staticmethod
+    def _match_evidence(
+        requirement_profile: RequirementProfile,
+        candidate: CandidateProfile,
+        breakdown: ScoreBreakdown,
+    ) -> list[str]:
+        matrix = candidate.skill_matrix
+        evidence = []
+        matched_hard = matrix.get("matched_hard_skills", [])
+        matched_soft = matrix.get("matched_soft_skills", [])
+        if matched_hard:
+            evidence.append("Matched hard skills: " + ", ".join(matched_hard))
+        if matched_soft:
+            evidence.append("Matched soft skills: " + ", ".join(matched_soft))
+        if requirement_profile.years_experience and candidate.years_experience:
+            if candidate.years_experience >= requirement_profile.years_experience:
+                evidence.append(
+                    f"Experience meets target: {candidate.years_experience:g} years "
+                    f"vs {requirement_profile.years_experience:g} required"
+                )
+            else:
+                evidence.append(
+                    f"Experience below target: {candidate.years_experience:g} years "
+                    f"vs {requirement_profile.years_experience:g} required"
+                )
+        if breakdown.education_score >= 1.0 and candidate.education:
+            evidence.append(f"Education meets requirement: {candidate.education}")
+        if breakdown.semantic_score >= 0.35:
+            evidence.append("Resume language has strong semantic overlap with the JD")
+        elif breakdown.semantic_score > 0:
+            evidence.append("Resume language has limited semantic overlap with the JD")
+        return evidence or ["Insufficient structured evidence extracted from resume text"]
+
+    @staticmethod
+    def _recommendation(
+        requirement_profile: RequirementProfile,
+        candidate: CandidateProfile,
+        breakdown: ScoreBreakdown,
+        evidence: list[str],
+    ) -> str:
+        role = requirement_profile.role if requirement_profile.role != "Unknown role" else "this role"
+        if breakdown.final_score >= 75:
+            stance = "Strongly prioritize"
+        elif breakdown.final_score >= 55:
+            stance = "Consider"
+        else:
+            stance = "Keep as a backup"
+        support = evidence[0] if evidence else f"{candidate.name} has a partial match for {role}"
+        return f"{stance} {candidate.name} for {role}: {support}."
+
+    @staticmethod
+    def _linkedin_outreach(requirement_profile: RequirementProfile, candidate: CandidateProfile) -> str:
+        role = requirement_profile.role if requirement_profile.role != "Unknown role" else "an opening on our team"
+        skills = candidate.skill_matrix.get("matched_hard_skills") or candidate.hard_skills[:3]
+        skill_note = f" Your experience with {', '.join(skills[:3])} stood out." if skills else ""
+        return (
+            f"Hi {candidate.name}, I came across your profile and thought {role} could be a strong fit."
+            f"{skill_note} Would you be open to a brief conversation this week?"
+        )
 
 
 class InterviewerStrategyAgent:
@@ -480,13 +720,14 @@ class ReporterAgent:
                         f"education {score.education_score:.2f}, semantic fit {score.semantic_score:.2f}"
                     ),
                     f"   - Seniority: {entry.candidate.seniority_level}",
+                    f"   - Evidence: {self._join(entry.match_evidence)}",
                 ]
             )
 
         top = leaderboard[0] if leaderboard else None
         lines.extend(["", "## Recommendation"])
         if top:
-            lines.append(f"Recommend prioritizing {top.candidate.name} with a score of {top.scoring_breakdown.final_score}/100.")
+            lines.append(top.recommendation)
         else:
             lines.append("No candidates were available to rank.")
 
@@ -499,11 +740,13 @@ class ReporterAgent:
             lines.extend(
                 [
                     f"### {guide.candidate_name}",
+                    f"- Why choose this candidate: {entry.recommendation}",
                     f"- Gaps: {self._join(guide.gaps)}",
                     "- Technical questions:",
                     *[f"  - {question}" for question in guide.technical_questions],
                     "- Behavioral questions:",
                     *[f"  - {question}" for question in guide.behavioral_questions],
+                    f"- LinkedIn outreach: {entry.linkedin_outreach}",
                 ]
             )
 

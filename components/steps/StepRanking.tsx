@@ -28,7 +28,7 @@ export default function StepRanking({ result, onSelect }: Props) {
 
       <div className="flex items-end justify-center gap-6">
         {podium.map((c, pos) => (
-          <button key={c.name} onClick={() => onSelect(pos)} className="flex flex-col items-center gap-1 group">
+          <button key={`${c.name}-${pos}`} onClick={() => onSelect(pos)} className="flex flex-col items-center gap-1 group">
             <span className="text-xs font-bold text-slate-500 dark:text-slate-400">#{pos + 1}</span>
             <div
               className="w-16 rounded-t-xl group-hover:brightness-110 transition"

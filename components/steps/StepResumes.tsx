@@ -10,7 +10,7 @@ export default function StepResumes({ files }: Props) {
     <div className="p-6 flex flex-col gap-3">
       <p className="text-xs text-slate-500 dark:text-slate-400">Parsing candidate resumes one by one…</p>
       {names.map((name, i) => (
-        <div key={name} className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 flex items-center gap-3">
+        <div key={`${name}-${i}`} className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 flex items-center gap-3">
           <span className="text-lg">📄</span>
           <span className="flex-1 text-xs text-slate-700 dark:text-slate-200 truncate">{name}</span>
           {i === 0 && <span className="text-xs text-green-600 font-medium">✓ Parsed</span>}

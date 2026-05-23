@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import TypedDict
 
 from .agents import (
     InterviewerStrategyAgent,
@@ -12,6 +13,23 @@ from .agents import (
     ResumeIngestorAgent,
 )
 from .models import WorkflowResult
+
+try:
+    from langgraph.graph import END, START, StateGraph
+except ImportError:  # pragma: no cover - exercised when optional dependency is absent
+    END = START = StateGraph = None
+
+
+class RecruitingState(TypedDict, total=False):
+    job_description: str
+    resume_texts: list[str]
+    requirement_profile: object
+    candidates: list[object]
+    candidate_names: list[str]
+    leaderboard: list[object]
+    interviewer_guides: list[object]
+    report: str
+    vector_store_status: str
 
 
 class RecruitingWorkflow:
@@ -23,6 +41,7 @@ class RecruitingWorkflow:
         self.matcher_scorer = MatcherScorerAgent()
         self.interviewer_strategy = InterviewerStrategyAgent()
         self.reporter = ReporterAgent()
+        self._graph = self._build_graph()
 
     def run(self, job_description: str, resume_texts: list[str]) -> WorkflowResult:
         if not job_description.strip():
@@ -30,29 +49,91 @@ class RecruitingWorkflow:
         if not resume_texts:
             raise ValueError("at least one resume is required")
 
-        requirement_profile = self.jd_analyst.run(job_description)
-        candidates = self.resume_ingestor.run(resume_texts, requirement_profile)
-        leaderboard, vector_store_status = self.matcher_scorer.run(
-            job_description,
-            requirement_profile,
-            candidates,
-        )
-        interviewer_guides = self.interviewer_strategy.run(requirement_profile, leaderboard)
-        report = self.reporter.run(
-            requirement_profile,
-            leaderboard,
-            interviewer_guides,
-            vector_store_status,
-        )
+        initial_state: RecruitingState = {
+            "job_description": job_description,
+            "resume_texts": resume_texts,
+        }
+        state = self._graph.invoke(initial_state) if self._graph else self._run_steps(initial_state)
 
         return WorkflowResult(
-            requirement_profile=requirement_profile,
-            candidates=candidates,
-            leaderboard=leaderboard,
-            interviewer_guides=interviewer_guides,
-            report=report,
-            vector_store_status=vector_store_status,
+            requirement_profile=state["requirement_profile"],
+            candidates=state["candidates"],
+            leaderboard=state["leaderboard"],
+            interviewer_guides=state["interviewer_guides"],
+            report=state["report"],
+            vector_store_status=state["vector_store_status"],
         )
+
+    def _build_graph(self):
+        if StateGraph is None:
+            return None
+
+        return (
+            StateGraph(RecruitingState)
+            .add_node("jd_analyst", self._jd_analyst_node)
+            .add_node("resume_ingestor", self._resume_ingestor_node)
+            .add_node("matcher_scorer", self._matcher_scorer_node)
+            .add_node("interviewer_strategy", self._interviewer_strategy_node)
+            .add_node("reporter", self._reporter_node)
+            .add_edge(START, "jd_analyst")
+            .add_edge("jd_analyst", "resume_ingestor")
+            .add_edge("resume_ingestor", "matcher_scorer")
+            .add_edge("matcher_scorer", "interviewer_strategy")
+            .add_edge("interviewer_strategy", "reporter")
+            .add_edge("reporter", END)
+            .compile()
+        )
+
+    def _run_steps(self, state: RecruitingState) -> RecruitingState:
+        current = dict(state)
+        for node in (
+            self._jd_analyst_node,
+            self._resume_ingestor_node,
+            self._matcher_scorer_node,
+            self._interviewer_strategy_node,
+            self._reporter_node,
+        ):
+            current.update(node(current))
+        return current
+
+    def _jd_analyst_node(self, state: RecruitingState) -> RecruitingState:
+        return {"requirement_profile": self.jd_analyst.run(state["job_description"])}
+
+    def _resume_ingestor_node(self, state: RecruitingState) -> RecruitingState:
+        candidates = self.resume_ingestor.run(
+            state["resume_texts"],
+            state["requirement_profile"],
+        )
+        return {
+            "candidates": candidates,
+            "candidate_names": [candidate.name for candidate in candidates],
+        }
+
+    def _matcher_scorer_node(self, state: RecruitingState) -> RecruitingState:
+        leaderboard, vector_store_status = self.matcher_scorer.run(
+            state["job_description"],
+            state["requirement_profile"],
+            state["candidates"],
+        )
+        return {"leaderboard": leaderboard, "vector_store_status": vector_store_status}
+
+    def _interviewer_strategy_node(self, state: RecruitingState) -> RecruitingState:
+        return {
+            "interviewer_guides": self.interviewer_strategy.run(
+                state["requirement_profile"],
+                state["leaderboard"],
+            )
+        }
+
+    def _reporter_node(self, state: RecruitingState) -> RecruitingState:
+        return {
+            "report": self.reporter.run(
+                state["requirement_profile"],
+                state["leaderboard"],
+                state["interviewer_guides"],
+                state["vector_store_status"],
+            )
+        }
 
 
 def run_recruiting_workflow(job_description: str, resume_texts: list[str]) -> WorkflowResult:
