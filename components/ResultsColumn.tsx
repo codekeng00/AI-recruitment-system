@@ -1,4 +1,4 @@
-import type { Step } from "@/lib/types"
+import type { Step, WorkflowResult } from "@/lib/types"
 import { STEP_LABELS } from "@/lib/constants"
 import EmptyState from "./steps/EmptyState"
 import StepJD from "./steps/StepJD"
@@ -17,11 +17,13 @@ interface Props {
   selectedIdx: number
   onSelect: (i: number) => void
   files: string[]
+  result: WorkflowResult | null
+  isAnalyzing: boolean
 }
 
 export default function ResultsColumn({
   demoMode, demoStep, demoSelectedIdx, onDemoStepChange, onDemoSelect,
-  step, onStepChange, selectedIdx, onSelect, files,
+  step, onStepChange, selectedIdx, onSelect, files, result, isAnalyzing,
 }: Props) {
   const activeStep = demoMode ? demoStep : step
 
@@ -69,10 +71,10 @@ export default function ResultsColumn({
         ) : (
           <>
             {step === 0 && <EmptyState />}
-            {step === 1 && <StepJD />}
+            {step === 1 && <StepJD profile={result?.requirement_profile} isLoading={isAnalyzing} />}
             {step === 2 && <StepResumes files={files} />}
-            {step === 3 && <StepRanking onSelect={i => { onSelect(i); onStepChange(4) }} />}
-            {step === 4 && <StepDetail selectedIdx={selectedIdx} onSelect={onSelect} />}
+            {step === 3 && <StepRanking result={result} onSelect={i => { onSelect(i); onStepChange(4) }} />}
+            {step === 4 && <StepDetail result={result} selectedIdx={selectedIdx} onSelect={onSelect} />}
           </>
         )}
       </div>
