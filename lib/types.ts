@@ -32,6 +32,13 @@ export interface ScoreBreakdown {
   educationScore?: number
   semanticScore?: number
   finalScore?: number
+  hardSkillReason?: string
+  softSkillReason?: string
+  experienceReason?: string
+  educationReason?: string
+  semanticReason?: string
+  matchedSkills?: string[]
+  missingSkillsDetail?: string[]
 }
 
 export interface LeaderboardEntry {
@@ -46,6 +53,10 @@ export interface LeaderboardEntry {
   seniority_level?: string
   raw_summary?: string
   scoring_breakdown?: ScoreBreakdown
+  match_evidence?: string[]
+  missing_skills?: string[]
+  recommendation?: string
+  linkedin_outreach?: string
 }
 
 export interface InterviewerGuide {
@@ -62,4 +73,11 @@ export interface WorkflowResult {
   interviewer_guides: InterviewerGuide[]
   report: string
   vector_store_status: string
+  node_traces?: Array<{
+    node: string
+    status: 'success' | 'error'
+    duration_seconds: number
+    summary?: string
+    error?: string
+  }>
 }

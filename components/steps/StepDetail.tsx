@@ -7,32 +7,46 @@ interface Props {
   onSelect: (index: number) => void
 }
 
-function percent(value?: number) {
-  return Math.round((value ?? 0) * 100)
-}
-
 export default function StepDetail({ result, selectedIdx, onSelect }: Props) {
   const backendCandidates = result?.leaderboard?.map(candidate => {
     const guide = result.interviewer_guides.find(item => item.candidate_name === candidate.name)
     const score = candidate.scoring_breakdown?.finalScore ?? 0
+    const bd = candidate.scoring_breakdown
+
+    const pct = (v?: number) => Math.min(100, Math.max(0, Math.round((v ?? 0) * 100)))
+
+    const evidenceText = candidate.match_evidence?.join(' | ') ?? ''
+    const strengthsText = [
+      candidate.seniority_level ? `Seniority: ${candidate.seniority_level}` : '',
+      candidate.years_experience ? `${candidate.years_experience} years experience` : '',
+      candidate.hard_skills?.length ? `Skills: ${candidate.hard_skills.join(', ')}` : '',
+      evidenceText,
+    ].filter(Boolean).join('. ') || candidate.raw_summary || 'No strengths summary was returned.'
+
+    const reasonLines = [
+      bd?.hardSkillReason,
+      bd?.softSkillReason,
+      bd?.experienceReason,
+      bd?.educationReason,
+      bd?.semanticReason,
+    ].filter(Boolean)
+    const weaknessText = reasonLines.length
+      ? reasonLines.join(' | ')
+      : guide?.gaps?.join(' ') || 'No major gaps were returned.'
 
     return {
       name: candidate.name,
       score,
       medal: `#${candidate.rank ?? 0}`,
       skills: [
-        { name: "Hard skills", score: percent(candidate.scoring_breakdown?.hardSkillScore) },
-        { name: "Soft skills", score: percent(candidate.scoring_breakdown?.softSkillScore) },
-        { name: "Experience", score: percent(candidate.scoring_breakdown?.experienceScore) },
-        { name: "Education", score: percent(candidate.scoring_breakdown?.educationScore) },
-        { name: "Semantic fit", score: percent(candidate.scoring_breakdown?.semanticScore) },
+        { name: 'Hard skills',   score: pct(bd?.hardSkillScore) },
+        { name: 'Soft skills',   score: pct(bd?.softSkillScore) },
+        { name: 'Experience',    score: pct(bd?.experienceScore) },
+        { name: 'Education',     score: pct(bd?.educationScore) },
+        { name: 'Semantic fit',  score: pct(bd?.semanticScore) },
       ],
-      strengths: [
-        candidate.seniority_level ? `Seniority: ${candidate.seniority_level}` : "",
-        candidate.years_experience ? `${candidate.years_experience} years experience` : "",
-        candidate.hard_skills?.length ? `Skills: ${candidate.hard_skills.join(", ")}` : "",
-      ].filter(Boolean).join(". ") || candidate.raw_summary || "No strengths summary was returned.",
-      weakness: guide?.gaps?.join(" ") || "No major gaps were returned.",
+      strengths: strengthsText,
+      weakness: weaknessText,
       questions: [...(guide?.technical_questions ?? []), ...(guide?.behavioral_questions ?? [])],
     }
   })

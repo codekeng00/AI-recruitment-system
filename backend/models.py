@@ -23,6 +23,9 @@ class RequirementProfile:
             "semantic_fit": 0.20,
         }
     )
+    # Per-skill weights for PRD scoring formula: Score = Σ(Skill_match_i × Weight_i) + bonuses
+    # Each skill gets a weight (0.0-1.0). Position in JD implies importance (earlier = higher).
+    skill_weights: dict[str, float] = field(default_factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -33,6 +36,7 @@ class RequirementProfile:
             "education": self.education,
             "industry_keywords": self.industry_keywords,
             "weights": self.weights,
+            "skill_weights": self.skill_weights,
         }
 
 
@@ -66,21 +70,45 @@ class CandidateProfile:
 
 @dataclass(slots=True)
 class ScoreBreakdown:
-    hard_skill_score: float
-    soft_skill_score: float
-    experience_score: float
-    education_score: float
-    semantic_score: float
-    final_score: int
+    # PRD formula: Score = Σ(Skill_match_i × Weight_i) + Experience_bonus + Education_bonus
+    # Scaled to 100: skill_score * 70 + experience_bonus (0-15) + education_bonus (0-5) + semantic_bonus (0-10)
+    skill_score: float           # 0.0-1.0: per-skill weighted match ratio
+    experience_score: float      # 0.0-1.0: years ratio with plateau
+    education_score: float       # 0.0-1.0: education level match
+    semantic_score: float        # 0.0-1.0: ChromaDB cosine similarity
+    final_score: float           # 0.0-100.0: total composite score
+    # Legacy dimension scores for backward-compatible frontend display
+    hard_skill_score: float = 0.0
+    soft_skill_score: float = 0.0
+    # Explainability fields: human-readable reason for each dimension
+    hard_skill_reason: str = ""
+    soft_skill_reason: str = ""
+    experience_reason: str = ""
+    education_reason: str = ""
+    semantic_reason: str = ""
+    # Per-skill breakdown for transparency
+    matched_skills: list[str] = field(default_factory=list)
+    missing_skills_detail: list[str] = field(default_factory=list)
 
     def to_dict(self) -> dict[str, Any]:
         return {
-            "hardSkillScore": self.hard_skill_score,
-            "softSkillScore": self.soft_skill_score,
-            "experienceScore": self.experience_score,
-            "educationScore": self.education_score,
-            "semanticScore": self.semantic_score,
+            "skillScore": round(self.skill_score, 4),
+            "experienceScore": round(self.experience_score, 4),
+            "educationScore": round(self.education_score, 4),
+            "semanticScore": round(self.semantic_score, 4),
             "finalScore": self.final_score,
+            # Legacy fields
+            "hardSkillScore": round(self.hard_skill_score, 4),
+            "softSkillScore": round(self.soft_skill_score, 4),
+            # Reasons
+            "hardSkillReason": self.hard_skill_reason,
+            "softSkillReason": self.soft_skill_reason,
+            "experienceReason": self.experience_reason,
+            "educationReason": self.education_reason,
+            "semanticReason": self.semantic_reason,
+            # Skill details
+            "matchedSkills": self.matched_skills,
+            "missingSkillsDetail": self.missing_skills_detail,
         }
 
 
@@ -92,6 +120,7 @@ class LeaderboardEntry:
     match_evidence: list[str] = field(default_factory=list)
     recommendation: str = ""
     linkedin_outreach: str = ""
+    missing_skills: list[str] = field(default_factory=list)
 
     def to_dict(self) -> dict[str, Any]:
         payload = self.candidate.to_dict()
@@ -100,6 +129,7 @@ class LeaderboardEntry:
         payload["match_evidence"] = self.match_evidence
         payload["recommendation"] = self.recommendation
         payload["linkedin_outreach"] = self.linkedin_outreach
+        payload["missing_skills"] = self.missing_skills
         return payload
 
 
@@ -107,6 +137,7 @@ class LeaderboardEntry:
 class InterviewerGuide:
     candidate_name: str
     gaps: list[str] = field(default_factory=list)
+    strengths: list[str] = field(default_factory=list)
     technical_questions: list[str] = field(default_factory=list)
     behavioral_questions: list[str] = field(default_factory=list)
 
@@ -114,6 +145,7 @@ class InterviewerGuide:
         return {
             "candidate_name": self.candidate_name,
             "gaps": self.gaps,
+            "strengths": self.strengths,
             "technical_questions": self.technical_questions,
             "behavioral_questions": self.behavioral_questions,
         }
@@ -127,6 +159,9 @@ class WorkflowResult:
     interviewer_guides: list[InterviewerGuide]
     report: str
     vector_store_status: str
+    # BUG-11 FIX: expose LangGraph node traces so frontend can render
+    # the ReAct thinking→action→observation flow from each pipeline node.
+    node_traces: list[dict] = field(default_factory=list)
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -136,4 +171,6 @@ class WorkflowResult:
             "interviewer_guides": [guide.to_dict() for guide in self.interviewer_guides],
             "report": self.report,
             "vector_store_status": self.vector_store_status,
+            # Expose node traces for frontend ReAct display
+            "node_traces": self.node_traces,
         }
