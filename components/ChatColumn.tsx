@@ -15,18 +15,24 @@ interface Props {
   files: string[]
   onConfigToggle: () => void
   onJdChange: (val: string) => void
-  onFilesAdd: (names: string[]) => void
+  onFilesAdd: (files: File[]) => void
   onAnalyze: () => void
+  analysisError?: string
+  isAnalyzing?: boolean
+  analysisReady?: boolean
+  candidateNames?: string[]
   messages: Message[]
   isLoading: boolean
   chatInput: string
   onInputChange: (val: string) => void
   onSend: (e: React.SyntheticEvent) => void
+  onQuickSend?: (text: string) => void
 }
 
 export default function ChatColumn({
-  configOpen, jd, files, onConfigToggle, onJdChange, onFilesAdd, onAnalyze,
-  messages, isLoading, chatInput, onInputChange, onSend,
+  configOpen, jd, files, onConfigToggle, onJdChange, onFilesAdd, onAnalyze, analysisError, isAnalyzing,
+  analysisReady, candidateNames,
+  messages, isLoading, chatInput, onInputChange, onSend, onQuickSend,
 }: Props) {
   const bottomRef = useRef<HTMLDivElement>(null)
 
@@ -45,17 +51,43 @@ export default function ChatColumn({
         onJdChange={onJdChange}
         onFilesAdd={onFilesAdd}
         onAnalyze={onAnalyze}
+        analysisError={analysisError}
+        isAnalyzing={isAnalyzing}
       />
 
       {/* Messages */}
       <div className="flex-1 overflow-y-auto px-4 py-4">
         {messages.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-full gap-3 text-center">
-            <div className="text-4xl">🎯</div>
-            <p className="text-sm font-medium text-slate-600 dark:text-slate-300">Hi, I'm your AI Recruitment Assistant</p>
-            <p className="text-xs text-slate-400 dark:text-slate-500 leading-relaxed">
-              Add a JD and upload resumes above,<br />then ask me anything after the analysis.
-            </p>
+            {analysisReady ? (
+              <>
+                <div className="text-4xl">✅</div>
+                <p className="text-sm font-medium text-slate-600 dark:text-slate-300">Analysis complete! Ask me anything.</p>
+                <div className="flex flex-col gap-2 w-full max-w-xs mt-1">
+                  {[
+                    "Who is the top candidate and why?",
+                    "Summarise the skill gaps across all candidates.",
+                    ...(candidateNames?.slice(0, 1).map(n => `What are ${n}'s key strengths?`) ?? []),
+                  ].map(q => (
+                    <button
+                      key={q}
+                      onClick={() => onQuickSend?.(q)}
+                      className="text-xs text-left px-3 py-2 rounded-xl border border-indigo-200 dark:border-indigo-800 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950 transition"
+                    >
+                      {q}
+                    </button>
+                  ))}
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="text-4xl">🎯</div>
+                <p className="text-sm font-medium text-slate-600 dark:text-slate-300">Hi, I am your AI Recruitment Assistant</p>
+                <p className="text-xs text-slate-400 dark:text-slate-500 leading-relaxed">
+                  Add a JD and upload resumes above,<br />then ask me anything after the analysis.
+                </p>
+              </>
+            )}
           </div>
         ) : (
           <div className="space-y-3">
