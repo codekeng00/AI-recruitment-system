@@ -421,8 +421,7 @@ class ResumeIngestorAgent:
 
     @staticmethod
     def _summarize(resume_text: str) -> str:
-        compact = re.sub(r"\s+", " ", resume_text).strip()
-        return compact[:800]
+        return re.sub(r"\s+", " ", resume_text).strip()
 
     @staticmethod
     def _matched(required: list[str], actual: list[str]) -> list[str]:

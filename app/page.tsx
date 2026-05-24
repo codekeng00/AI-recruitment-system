@@ -29,11 +29,22 @@ export default function Home() {
   const [demoStep, setDemoStep] = useState<Step>(3)
   const [demoSelectedIdx, setDemoSelectedIdx] = useState(0)
 
+  const sendMessage = (text: string) => {
+    append(
+      { role: "user", content: text },
+      { body: { analysisReport: analysisResult?.report ?? null, candidates: analysisResult?.candidates ?? null } },
+    )
+  }
+
   const handleSend = (e: React.SyntheticEvent) => {
     e.preventDefault()
     if (!chatInput.trim()) return
-    append({ role: "user", content: chatInput })
+    sendMessage(chatInput)
     setChatInput("")
+  }
+
+  const handleQuickSend = (text: string) => {
+    sendMessage(text)
   }
 
   const handleAnalyze = async () => {
@@ -102,11 +113,14 @@ export default function Home() {
             onAnalyze={handleAnalyze}
             analysisError={analysisError}
             isAnalyzing={isAnalyzing}
+            analysisReady={analysisResult !== null}
+            candidateNames={analysisResult?.candidates?.map((c: { name: string }) => c.name) ?? []}
             messages={messages}
             isLoading={isLoading}
             chatInput={chatInput}
             onInputChange={setChatInput}
             onSend={handleSend}
+            onQuickSend={handleQuickSend}
           />
           <ResultsColumn
             demoMode={demoMode}

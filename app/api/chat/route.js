@@ -20,19 +20,33 @@ The recruitment workflow has already been executed by a LangGraph pipeline with 
 4. Interviewer Strategy Agent
 5. Reporter Agent
 
-Return the provided workflow output clearly and faithfully in English.
-Do not invent candidates, scores, or requirements that are not in the workflow output.
+Rules you must always follow:
+- When answering about a specific candidate, only use information from that candidate's own resume section. Never mix information across candidates.
+- Always cite the candidate's name when referencing their details.
+- If you are unsure which candidate the user is referring to, ask for clarification before answering.
+- Do not invent candidates, scores, or requirements that are not in the provided context.
 /no_think`
 
 export async function POST(req) {
-  const { messages } = await req.json()
+  const { messages, analysisReport, candidates } = await req.json()
   const cleanMessages = messages.map(({ role, content }) => ({ role, content }))
-  const workflowOutput = await runRecruitingWorkflow(cleanMessages)
+
+  let workflowOutput = analysisReport
+  if (!workflowOutput) {
+    workflowOutput = await runRecruitingWorkflow(cleanMessages)
+  }
+
+  let resumeContext = ""
+  if (Array.isArray(candidates) && candidates.length > 0) {
+    resumeContext = "\n\n--- Full Resume Texts ---\n" + candidates
+      .map((c, i) => `Candidate ${i + 1} (${c.name ?? "Unknown"}):\n${c.raw_summary ?? ""}`)
+      .join("\n\n")
+  }
 
   const result = streamText({
     model: chutes("Qwen/Qwen3-32B-TEE"),
-    system: SYSTEM_PROMPT,
-    prompt: `Workflow output:\n\n${workflowOutput}`,
+    system: `${SYSTEM_PROMPT}\n\n--- Recruitment Analysis ---\n${workflowOutput}${resumeContext}`,
+    messages: cleanMessages,
   })
 
   return result.toDataStreamResponse({ sendUsage: false })
