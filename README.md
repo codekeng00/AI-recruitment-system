@@ -24,6 +24,7 @@ cd ai_marathon_2026
 
 ```bash
 npm install
+py -m pip install -r backend/requirements.txt
 ```
 
 ### 3. Set up environment variables

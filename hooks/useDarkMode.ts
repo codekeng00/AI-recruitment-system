@@ -1,13 +1,11 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState } from "react"
 
 export function useDarkMode() {
-  const [dark, setDark] = useState(false)
-
-  useEffect(() => {
-    if (localStorage.getItem("darkMode") === "true") setDark(true)
-  }, [])
+  const [dark, setDark] = useState(() =>
+    typeof window !== "undefined" && localStorage.getItem("darkMode") === "true",
+  )
 
   const toggleDark = () => {
     setDark(d => {

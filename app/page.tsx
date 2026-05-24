@@ -2,7 +2,7 @@
 
 import { useChat } from "@ai-sdk/react"
 import { useState } from "react"
-import type { Step } from "@/lib/types"
+import type { Step, WorkflowResult } from "@/lib/types"
 import { useDarkMode } from "@/hooks/useDarkMode"
 import Header from "@/components/Header"
 import ChatColumn from "@/components/ChatColumn"
@@ -18,8 +18,12 @@ export default function Home() {
   const [configOpen, setConfigOpen] = useState(true)
   const [jd, setJd] = useState("")
   const [files, setFiles] = useState<string[]>([])
+  const [resumeFiles, setResumeFiles] = useState<File[]>([])
   const [step, setStep] = useState<Step>(0)
   const [selectedIdx, setSelectedIdx] = useState(0)
+  const [analysisResult, setAnalysisResult] = useState<WorkflowResult | null>(null)
+  const [analysisError, setAnalysisError] = useState("")
+  const [isAnalyzing, setIsAnalyzing] = useState(false)
 
   const [demoMode, setDemoMode] = useState(false)
   const [demoStep, setDemoStep] = useState<Step>(3)
@@ -32,11 +36,40 @@ export default function Home() {
     setChatInput("")
   }
 
-  const handleAnalyze = () => {
+  const handleAnalyze = async () => {
+    if (!jd.trim() || resumeFiles.length === 0 || isAnalyzing) return
     setConfigOpen(false)
+    setAnalysisError("")
+    setAnalysisResult(null)
+    setSelectedIdx(0)
+    setIsAnalyzing(true)
     setStep(1)
-    setTimeout(() => setStep(2), 1500)
-    setTimeout(() => setStep(3), 3200)
+
+    try {
+      setStep(2)
+      const formData = new FormData()
+      formData.append("jobDescription", jd)
+      resumeFiles.forEach(file => formData.append("resumes", file))
+
+      const response = await fetch("/api/analyze", {
+        method: "POST",
+        body: formData,
+      })
+      const payload = await response.json()
+
+      if (!response.ok) {
+        throw new Error(payload.error ?? "Analysis failed.")
+      }
+
+      setAnalysisResult(payload.result)
+      setStep(3)
+    } catch (error) {
+      setAnalysisError(error instanceof Error ? error.message : "Analysis failed.")
+      setStep(0)
+      setConfigOpen(true)
+    } finally {
+      setIsAnalyzing(false)
+    }
   }
 
   const toggleDemo = () => {
@@ -62,8 +95,13 @@ export default function Home() {
             files={files}
             onConfigToggle={() => setConfigOpen(o => !o)}
             onJdChange={setJd}
-            onFilesAdd={names => setFiles(prev => [...prev, ...names])}
+            onFilesAdd={(items) => {
+              setFiles(prev => [...prev, ...items.map(item => item.name)])
+              setResumeFiles(prev => [...prev, ...items])
+            }}
             onAnalyze={handleAnalyze}
+            analysisError={analysisError}
+            isAnalyzing={isAnalyzing}
             messages={messages}
             isLoading={isLoading}
             chatInput={chatInput}
@@ -81,6 +119,8 @@ export default function Home() {
             selectedIdx={selectedIdx}
             onSelect={setSelectedIdx}
             files={files}
+            result={analysisResult}
+            isAnalyzing={isAnalyzing}
           />
         </div>
 
