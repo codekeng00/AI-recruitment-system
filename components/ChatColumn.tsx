@@ -17,6 +17,7 @@ interface Props {
   onConfigToggle: () => void
   onJdChange: (val: string) => void
   onFilesAdd: (files: File[]) => void
+  onFileRemove: (index: number) => void
   onAnalyze: () => void
   analysisError?: string
   isAnalyzing?: boolean
@@ -32,7 +33,7 @@ interface Props {
 }
 
 export default function ChatColumn({
-  configOpen, jd, files, onConfigToggle, onJdChange, onFilesAdd, onAnalyze, analysisError, isAnalyzing,
+  configOpen, jd, files, onConfigToggle, onJdChange, onFilesAdd, onFileRemove, onAnalyze, analysisError, isAnalyzing,
   analysisReady, candidateNames,
   messages, isLoading, chatError, chatInput, onInputChange, onSend, onQuickSend,
 }: Props) {
@@ -61,6 +62,7 @@ export default function ChatColumn({
         onToggle={onConfigToggle}
         onJdChange={onJdChange}
         onFilesAdd={onFilesAdd}
+        onFileRemove={onFileRemove}
         onAnalyze={onAnalyze}
         analysisError={analysisError}
         isAnalyzing={isAnalyzing}

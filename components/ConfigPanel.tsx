@@ -5,13 +5,14 @@ interface Props {
   onToggle: () => void
   onJdChange: (val: string) => void
   onFilesAdd: (files: File[]) => void
+  onFileRemove: (index: number) => void
   onAnalyze: () => void
   analysisError?: string
   isAnalyzing?: boolean
 }
 
 export default function ConfigPanel({
-  open, jd, files, onToggle, onJdChange, onFilesAdd, onAnalyze, analysisError, isAnalyzing,
+  open, jd, files, onToggle, onJdChange, onFilesAdd, onFileRemove, onAnalyze, analysisError, isAnalyzing,
 }: Props) {
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     onFilesAdd(Array.from(e.target.files ?? []))
@@ -65,9 +66,18 @@ export default function ConfigPanel({
       {files.length > 0 && (
         <div className="flex flex-wrap gap-1.5 mt-2">
           {files.map((f, index) => (
-            <span key={`${f}-${index}`} className="bg-indigo-100 dark:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300 text-[9px] rounded px-1.5 py-0.5">
-              {f}
-            </span>
+            <div key={`${f}-${index}`} className="bg-indigo-100 dark:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300 text-[9px] rounded px-1.5 py-0.5 flex items-center gap-1 group hover:bg-indigo-200 dark:hover:bg-indigo-800/70 transition">
+              <span>{f}</span>
+              <button
+                type="button"
+                onClick={() => onFileRemove(index)}
+                className="text-indigo-600 dark:text-indigo-400 hover:text-indigo-800 dark:hover:text-indigo-200 font-bold cursor-pointer opacity-0 group-hover:opacity-100 transition-opacity"
+                aria-label={`Remove ${f}`}
+                title="Remove file"
+              >
+                &times;
+              </button>
+            </div>
           ))}
         </div>
       )}

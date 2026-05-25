@@ -56,6 +56,11 @@ export default function Home() {
     sendMessage(text)
   }
 
+  const handleRemoveFile = (index: number) => {
+    setFiles(prev => prev.filter((_, i) => i !== index))
+    setResumeFiles(prev => prev.filter((_, i) => i !== index))
+  }
+
   const handleAnalyze = async () => {
     if (!jd.trim() || resumeFiles.length === 0 || isAnalyzing) return
     setConfigOpen(false)
@@ -119,6 +124,7 @@ export default function Home() {
               setFiles(prev => [...prev, ...items.map(item => item.name)])
               setResumeFiles(prev => [...prev, ...items])
             }}
+            onFileRemove={handleRemoveFile}
             onAnalyze={handleAnalyze}
             analysisError={analysisError}
             isAnalyzing={isAnalyzing}
