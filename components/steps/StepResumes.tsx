@@ -1,21 +1,49 @@
+import type { WorkflowResult } from "@/lib/types"
+
 const DEMO_FILES = ["zhang_san_resume.pdf", "li_si_resume.pdf", "wang_wu_resume.pdf"]
 
 interface Props {
   files: string[]
+  result?: WorkflowResult
 }
 
-export default function StepResumes({ files }: Props) {
+export default function StepResumes({ files, result }: Props) {
   const names = files.length > 0 ? files : DEMO_FILES
+  const candidates = result?.candidates ?? []
+  const checkpoints = result?.human_checkpoints?.filter(item => item.stage === "resume_quality_gate") ?? []
+  const rows = candidates.length > 0
+    ? candidates
+    : names.map((name, index) => ({
+        name,
+        source_file: name,
+        parsing_quality_score: index === 0 ? 100 : undefined,
+      }))
+
   return (
     <div className="p-6 flex flex-col gap-3">
-      <p className="text-xs text-slate-500 dark:text-slate-400">Parsing candidate resumes one by one…</p>
-      {names.map((name, i) => (
-        <div key={`${name}-${i}`} className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 flex items-center gap-3">
-          <span className="text-lg">📄</span>
-          <span className="flex-1 text-xs text-slate-700 dark:text-slate-200 truncate">{name}</span>
-          {i === 0 && <span className="text-xs text-green-600 font-medium">✓ Parsed</span>}
-          {i === 1 && <span className="text-xs text-indigo-500 font-medium">⏳ Parsing…</span>}
-          {i >= 2 && <span className="text-xs text-slate-400 dark:text-slate-500">— Waiting</span>}
+      <p className="text-xs text-slate-500 dark:text-slate-400">Parsing candidate resumes and checking parse quality.</p>
+      {checkpoints.map(item => (
+        <div key={String(item.checkpoint_id)} className="rounded-lg border border-amber-300 bg-amber-50 dark:border-amber-800 dark:bg-amber-950/40 px-4 py-3 text-xs text-amber-800 dark:text-amber-200">
+          <p className="font-semibold">{String(item.reason)}</p>
+          <p className="mt-1">{String(item.required_action)}</p>
+        </div>
+      ))}
+      {rows.map((candidate, i) => (
+        <div key={`${candidate.name}-${i}`} className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-4 py-3 flex items-center gap-3">
+          <span className="text-[11px] font-semibold text-slate-400 dark:text-slate-500 w-8">DOC</span>
+          <div className="flex-1 min-w-0">
+            <span className="block text-xs text-slate-700 dark:text-slate-200 truncate">{candidate.name}</span>
+            <span className="block text-[11px] text-slate-400 dark:text-slate-500 truncate">{candidate.source_file ?? names[i] ?? "resume"}</span>
+          </div>
+          {typeof candidate.parsing_quality_score === "number" ? (
+            <span className={`text-xs font-medium ${candidate.parsing_quality_score >= 60 ? "text-green-600" : "text-amber-600"}`}>
+              {candidate.parsing_quality_score}/100
+            </span>
+          ) : i === 1 ? (
+            <span className="text-xs text-indigo-500 font-medium">Parsing</span>
+          ) : (
+            <span className="text-xs text-slate-400 dark:text-slate-500">Waiting</span>
+          )}
         </div>
       ))}
     </div>

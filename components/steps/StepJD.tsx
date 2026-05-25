@@ -34,6 +34,26 @@ export default function StepJD({ profile, isLoading }: Props) {
           ))}
         </div>
       </div>
+      {profile?.skill_weights && Object.keys(profile.skill_weights).length > 0 && (
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl p-4">
+          <p className="text-xs font-semibold text-slate-700 dark:text-slate-200 mb-3">Skill Weight Review</p>
+          <div className="grid grid-cols-2 gap-3">
+            {Object.entries(profile.skill_weights).map(([skill, weight]) => (
+              <label key={skill} className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
+                <span className="flex-1 truncate">{skill}</span>
+                <input
+                  className="w-20 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-2 py-1 text-right"
+                  type="number"
+                  min={0}
+                  max={1}
+                  step={0.05}
+                  defaultValue={weight}
+                />
+              </label>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   )
 }

@@ -23,6 +23,9 @@ export interface RequirementProfile {
   education?: string | null
   industry_keywords?: string[]
   weights?: Record<string, number>
+  skill_weights?: Record<string, number>
+  assumptions?: string[]
+  evidence?: Array<Record<string, unknown>>
 }
 
 export interface ScoreBreakdown {
@@ -39,6 +42,8 @@ export interface ScoreBreakdown {
   semanticReason?: string
   matchedSkills?: string[]
   missingSkillsDetail?: string[]
+  categoryBreakdown?: Record<string, number>
+  scoreEvidence?: Record<string, string[]>
 }
 
 export interface LeaderboardEntry {
@@ -52,6 +57,10 @@ export interface LeaderboardEntry {
   project_summaries?: string[]
   seniority_level?: string
   raw_summary?: string
+  parsing_quality_score?: number
+  parsing_warnings?: string[]
+  detected_sections?: string[]
+  source_file?: string | null
   scoring_breakdown?: ScoreBreakdown
   match_evidence?: string[]
   missing_skills?: string[]
@@ -67,17 +76,56 @@ export interface InterviewerGuide {
 }
 
 export interface WorkflowResult {
+  session_id?: string
+  status?: string
+  partial_report?: boolean
   requirement_profile: RequirementProfile
   candidates: LeaderboardEntry[]
   leaderboard: LeaderboardEntry[]
   interviewer_guides: InterviewerGuide[]
   report: string
+  parsed_resumes?: Array<{
+    file_name: string
+    text: string
+  }>
   vector_store_status: string
   node_traces?: Array<{
     node: string
-    status: 'success' | 'error'
+    status: 'success' | 'failed' | 'partial' | 'low_confidence' | 'error'
     duration_seconds: number
     summary?: string
     error?: string
+    confidence?: number
+    attempt?: number
+    validation_errors?: string[]
   }>
+  errors?: Array<{ node: string; message: string }>
+  confidence_scores?: Record<string, number>
+  quality_scores?: Record<string, number>
+  quality_findings?: Array<Record<string, unknown>>
+  special_cases?: Array<Record<string, unknown>>
+  excluded_candidates?: Array<Record<string, unknown>>
+  duplicate_candidates?: Array<Record<string, unknown>>
+  parsing_failures?: Array<Record<string, unknown>>
+  incomplete_candidates?: Array<Record<string, unknown>>
+  missing_jd_requirements?: string[]
+  clarification_questions?: Array<{
+    id: string
+    question: string
+    reason: string
+  }>
+  clarification_answers?: Record<string, string>
+  route_history?: Array<Record<string, unknown>>
+  decision_log?: Array<Record<string, unknown>>
+  human_action_required?: boolean
+  pause_reason?: string
+  assumptions?: string[]
+  workflow_goal?: string
+  success_criteria?: string[]
+  execution_plan?: Array<Record<string, unknown>>
+  current_plan_step?: string
+  agent_actions?: Array<Record<string, unknown>>
+  learning_signals?: Array<Record<string, unknown>>
+  human_checkpoints?: Array<Record<string, unknown>>
+  evidence_records?: Array<Record<string, unknown>>
 }

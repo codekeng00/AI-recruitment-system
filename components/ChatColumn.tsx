@@ -6,7 +6,8 @@ import ConfigPanel from "./ConfigPanel"
 interface Message {
   id: string
   role: string
-  content: string
+  content?: string
+  parts?: Array<{ type?: string; text?: string }>
 }
 
 interface Props {
@@ -23,6 +24,7 @@ interface Props {
   candidateNames?: string[]
   messages: Message[]
   isLoading: boolean
+  chatError?: string
   chatInput: string
   onInputChange: (val: string) => void
   onSend: (e: React.SyntheticEvent) => void
@@ -32,13 +34,22 @@ interface Props {
 export default function ChatColumn({
   configOpen, jd, files, onConfigToggle, onJdChange, onFilesAdd, onAnalyze, analysisError, isAnalyzing,
   analysisReady, candidateNames,
-  messages, isLoading, chatInput, onInputChange, onSend, onQuickSend,
+  messages, isLoading, chatError, chatInput, onInputChange, onSend, onQuickSend,
 }: Props) {
   const bottomRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" })
-  }, [messages])
+  }, [messages, chatError])
+
+  const getMessageText = (message: Message) => {
+    const text = message.content ?? message.parts
+      ?.filter(part => part.type === "text" && part.text)
+      .map(part => part.text)
+      .join("") ?? ""
+
+    return text.replace(/<think>[\s\S]*?<\/think>/g, "").trim()
+  }
 
   return (
     <div className="w-[42%] flex flex-col bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-700">
@@ -101,7 +112,7 @@ export default function ChatColumn({
                     ? "bg-indigo-600 text-white rounded-br-sm"
                     : "bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 shadow-sm border border-slate-200 dark:border-slate-700 rounded-bl-sm"
                 }`}>
-                  {msg.content.replace(/<think>[\s\S]*?<\/think>/g, "").trim()}
+                  {getMessageText(msg)}
                 </div>
                 {msg.role === "user" && (
                   <div className="w-7 h-7 rounded-full bg-slate-200 dark:bg-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300 text-[10px] font-bold shrink-0 mt-0.5">You</div>
@@ -115,6 +126,14 @@ export default function ChatColumn({
                   {[0, 150, 300].map(d => (
                     <div key={d} className="w-1.5 h-1.5 bg-slate-400 dark:bg-slate-500 rounded-full animate-bounce" style={{ animationDelay: `${d}ms` }} />
                   ))}
+                </div>
+              </div>
+            )}
+            {chatError && (
+              <div className="flex gap-2">
+                <div className="w-7 h-7 rounded-full bg-red-600 flex items-center justify-center text-white text-[10px] font-bold shrink-0 mt-0.5">!</div>
+                <div className="max-w-[80%] bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300 border border-red-200 dark:border-red-800 px-3 py-2 rounded-2xl rounded-bl-sm text-xs leading-relaxed">
+                  {chatError}
                 </div>
               </div>
             )}

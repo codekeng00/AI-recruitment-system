@@ -9,7 +9,92 @@ interface Props {
 const PODIUM_HEIGHTS = [80, 56, 40]
 const MEDALS = ["1", "2", "3"]
 
+function asText(value: unknown) {
+  return typeof value === "string" ? value : ""
+}
+
+function failureMessage(result: WorkflowResult) {
+  if (result.pause_reason) return result.pause_reason
+  if (result.parsing_failures?.length) return "Resume parsing did not produce readable candidate text."
+  if (result.errors?.length) return "The backend workflow stopped before candidate scoring."
+  return "No ranked candidates were returned by the backend."
+}
+
 export default function StepRanking({ result, onSelect }: Props) {
+  if (result?.status === "needs_clarification") {
+    return (
+      <div className="p-6 flex flex-col gap-4">
+        <div className="bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 rounded-lg p-4">
+          <p className="text-sm font-semibold text-amber-900 dark:text-amber-100">Clarification needed</p>
+          <p className="text-xs text-amber-800 dark:text-amber-200 mt-1">{result.pause_reason ?? "JD is ambiguous"}</p>
+        </div>
+        <div className="flex flex-col gap-2">
+          {(result.clarification_questions ?? []).map(question => (
+            <div key={question.id} className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg p-4">
+              <p className="text-sm font-medium text-slate-900 dark:text-slate-100">{question.question}</p>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">{question.reason}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+    )
+  }
+
+  if (result && !result.leaderboard?.length) {
+    return (
+      <div className="p-6 flex flex-col gap-4">
+        <div className="bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800 rounded-lg p-4">
+          <p className="text-sm font-semibold text-red-800 dark:text-red-200">
+            No candidates ranked
+          </p>
+          <p className="text-xs text-red-700 dark:text-red-300 mt-1">
+            {failureMessage(result)}
+          </p>
+          {result.status && (
+            <p className="text-[11px] uppercase tracking-wide font-semibold text-red-600 dark:text-red-300 mt-3">
+              Status: {result.status}
+            </p>
+          )}
+        </div>
+
+        {result.parsing_failures?.length ? (
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg p-4">
+            <p className="text-xs font-semibold text-slate-800 dark:text-slate-100 mb-3">Resume parsing failures</p>
+            <div className="flex flex-col gap-2">
+              {result.parsing_failures.map((failure, index) => {
+                const fileName = asText(failure.file_name) || `Resume ${index + 1}`
+                const reason = asText(failure.reason) || "Unable to extract readable text."
+                const action = asText(failure.suggested_action)
+
+                return (
+                  <div key={`${fileName}-${index}`} className="border border-slate-200 dark:border-slate-700 rounded-md px-3 py-2">
+                    <p className="text-xs font-medium text-slate-800 dark:text-slate-100">{fileName}</p>
+                    <p className="text-xs text-slate-600 dark:text-slate-300 mt-1">{reason}</p>
+                    {action && <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">{action}</p>}
+                  </div>
+                )
+              })}
+            </div>
+          </div>
+        ) : null}
+
+        {result.errors?.length ? (
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg p-4">
+            <p className="text-xs font-semibold text-slate-800 dark:text-slate-100 mb-3">Workflow errors</p>
+            <div className="flex flex-col gap-2">
+              {result.errors.map((error, index) => (
+                <div key={`${error.node}-${index}`} className="border border-slate-200 dark:border-slate-700 rounded-md px-3 py-2">
+                  <p className="text-xs font-medium text-slate-800 dark:text-slate-100">{error.node}</p>
+                  <p className="text-xs text-slate-600 dark:text-slate-300 mt-1">{error.message}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        ) : null}
+      </div>
+    )
+  }
+
   const candidates = result?.leaderboard?.length
     ? result.leaderboard.map((candidate, index) => ({
         name: candidate.name,
@@ -22,6 +107,16 @@ export default function StepRanking({ result, onSelect }: Props) {
 
   return (
     <div className="p-6 flex flex-col gap-5">
+      {result?.status && result.status !== "success" && (
+        <div className="bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-4 py-3">
+          <p className="text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300">{result.status}</p>
+          {result.quality_findings?.length ? (
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+              {result.quality_findings.length} quality finding(s) recorded. See candidate detail/report for evidence.
+            </p>
+          ) : null}
+        </div>
+      )}
       <p className="text-xs text-slate-500 dark:text-slate-400 text-center">
         Analysis complete - click a candidate to view their backend report
       </p>

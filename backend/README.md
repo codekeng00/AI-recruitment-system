@@ -31,4 +31,6 @@ result = run_recruiting_workflow(job_description, resume_texts)
 print(result.report)
 ```
 
-TXT files work with the standard library. PDF and DOCX resume parsing are supported when optional packages are installed: `pypdf` and `python-docx`.
+TXT files work with the standard library. PDF and DOCX resume parsing are supported with `pypdf` and `python-docx`.
+
+Scanned PDFs and image resumes (`.png`, `.jpg`, `.jpeg`, `.tif`, `.tiff`, `.bmp`, `.webp`) fall back to OCR. Install the Python dependencies from `backend/requirements.txt` and make sure the Tesseract OCR engine is available on the machine PATH.

@@ -4,6 +4,7 @@ import { tmpdir } from "node:os"
 import path from "node:path"
 import { promisify } from "node:util"
 import { NextResponse } from "next/server"
+import { saveAnalysisSession, saveFeedbackRecord } from "@/lib/session-store"
 
 export const runtime = "nodejs"
 
@@ -22,6 +23,14 @@ function backendErrorMessage(command, error) {
   if (detail.includes("Install python-docx")) {
     return "DOCX resume parsing requires the Python package `python-docx`. Install backend dependencies with `py -m pip install -r backend/requirements.txt`, then try again."
   }
+  if (
+    detail.includes("Install PyMuPDF") ||
+    detail.includes("Install Pillow") ||
+    detail.includes("Install pytesseract") ||
+    detail.includes("Install the Tesseract OCR engine")
+  ) {
+    return "OCR resume parsing requires backend OCR dependencies and the Tesseract OCR engine. Install Python dependencies with `py -m pip install -r backend/requirements.txt`, install Tesseract on the machine, then try again."
+  }
   return `${command} backend failed: ${detail}`
 }
 
@@ -32,7 +41,30 @@ function safeFileName(name, index) {
   return `${base}${ext}`
 }
 
-async function runPythonBackend(jobDescription, resumes) {
+function sessionResumesFromParsedOutput(result, fallbackResumes) {
+  const parsedResumes = Array.isArray(result?.parsed_resumes) ? result.parsed_resumes : []
+  const readable = parsedResumes
+    .map((resume, index) => ({
+      name: resume.file_name ?? fallbackResumes[index]?.name ?? `resume-${index + 1}.txt`,
+      text: String(resume.text ?? "").trim(),
+    }))
+    .filter(resume => resume.text.length > 0)
+
+  if (readable.length > 0) return readable
+
+  return fallbackResumes
+    .filter(resume => {
+      const ext = path.extname(resume.name ?? "").toLowerCase()
+      return ext === ".txt" || ext === ".md" || ext === ""
+    })
+    .map((resume, index) => ({
+      name: resume.name ?? `resume-${index + 1}.txt`,
+      text: resume.bytes.toString("utf8").trim(),
+    }))
+    .filter(resume => resume.text.length > 0)
+}
+
+async function runPythonBackend(jobDescription, resumes, options = {}) {
   const workDir = await mkdtemp(path.join(tmpdir(), "recruiting-analysis-"))
 
   try {
@@ -46,6 +78,15 @@ async function runPythonBackend(jobDescription, resumes) {
     }))
 
     const args = ["-m", "backend", "--jd", jdPath, ...resumePaths.flatMap(resumePath => ["--resume", resumePath]), "--json"]
+    if (options.sessionId) {
+      args.push("--session-id", options.sessionId)
+    }
+    if (options.clarificationAnswers) {
+      args.push("--clarification-answers", JSON.stringify(options.clarificationAnswers))
+    }
+    if (options.customSkillWeights) {
+      args.push("--custom-skill-weights", JSON.stringify(options.customSkillWeights))
+    }
     const pythonCandidates = process.platform === "win32" ? ["py", "python"] : ["python3", "python"]
     const missingCommands = []
 
@@ -78,24 +119,41 @@ export async function POST(req) {
     const contentType = req.headers.get("content-type") ?? ""
     let cleanJobDescription = ""
     let cleanResumes = []
+    let clarificationAnswers = null
+    let customSkillWeights = null
+    let feedback = null
 
     if (contentType.includes("multipart/form-data")) {
       const formData = await req.formData()
       cleanJobDescription = String(formData.get("jobDescription") ?? "").trim()
+      const clarificationPayload = String(formData.get("clarificationAnswers") ?? "").trim()
+      const weightsPayload = String(formData.get("customSkillWeights") ?? "").trim()
+      const feedbackPayload = String(formData.get("feedback") ?? "").trim()
+      clarificationAnswers = clarificationPayload ? JSON.parse(clarificationPayload) : null
+      customSkillWeights = weightsPayload ? JSON.parse(weightsPayload) : null
+      feedback = feedbackPayload ? JSON.parse(feedbackPayload) : null
       const files = formData.getAll("resumes").filter(file => file && typeof file === "object" && "arrayBuffer" in file)
       cleanResumes = await Promise.all(files.map(async file => ({
         name: file.name,
         bytes: Buffer.from(await file.arrayBuffer()),
       })))
     } else {
-      const { jobDescription, resumes } = await req.json()
+      const { jobDescription, resumes, clarificationAnswers: answers, customSkillWeights: weights, feedback: feedbackPayload } = await req.json()
       cleanJobDescription = String(jobDescription ?? "").trim()
+      clarificationAnswers = answers ?? null
+      customSkillWeights = weights ?? null
+      feedback = feedbackPayload ?? null
       cleanResumes = (Array.isArray(resumes) ? resumes : [])
         .map((resume, index) => ({
           name: `resume-${index + 1}.txt`,
           bytes: Buffer.from(String(resume ?? "").trim(), "utf8"),
         }))
         .filter(resume => resume.bytes.length > 0)
+    }
+
+    if (feedback?.event_type) {
+      const saved = await saveFeedbackRecord(feedback)
+      return NextResponse.json({ feedback: saved })
     }
 
     if (!cleanJobDescription) {
@@ -106,8 +164,17 @@ export async function POST(req) {
       return NextResponse.json({ error: "At least one readable resume is required." }, { status: 400 })
     }
 
-    const result = await runPythonBackend(cleanJobDescription, cleanResumes)
-    return NextResponse.json({ result })
+    const result = await runPythonBackend(cleanJobDescription, cleanResumes, {
+      clarificationAnswers,
+      customSkillWeights,
+    })
+    const sessionResumes = sessionResumesFromParsedOutput(result, cleanResumes)
+    const session = await saveAnalysisSession({
+      jobDescription: cleanJobDescription,
+      resumes: sessionResumes,
+      result,
+    })
+    return NextResponse.json({ result: session.workflow_outputs })
   } catch (error) {
     return NextResponse.json(
       { error: error instanceof Error ? error.message : "Analysis failed." },

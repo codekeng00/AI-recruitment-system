@@ -7,6 +7,7 @@ An AI-powered recruitment tool that helps HR teams find the best-matched candida
 - Two-column layout: chat panel + step-by-step results panel
 - Collapsible analysis config (JD input + resume upload)
 - Progressive results: Parse JD → Parse Resumes → Rankings → Details & Report
+- Resume parsing for TXT, PDF, DOCX, scanned PDFs, and image resumes with OCR support
 - Candidate ranking with podium visualization and score ring
 - Demo mode for presenting mock data without running real analysis
 - Dark mode support
@@ -26,6 +27,8 @@ cd ai_marathon_2026
 npm install
 py -m pip install -r backend/requirements.txt
 ```
+
+OCR for scanned PDFs and image resumes also requires the Tesseract OCR engine to be installed and available on your PATH.
 
 ### 3. Set up environment variables
 

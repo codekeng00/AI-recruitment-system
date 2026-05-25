@@ -11,7 +11,10 @@ import ResultsColumn from "@/components/ResultsColumn"
 export default function Home() {
   const { dark, toggleDark } = useDarkMode()
 
-  const { messages, append, status } = useChat({ api: "/api/chat" })
+  const { messages, append, status, error } = useChat({
+    api: "/api/chat",
+    keepLastMessageOnError: true,
+  })
   const isLoading = status === "submitted" || status === "streaming"
   const [chatInput, setChatInput] = useState("")
 
@@ -32,7 +35,13 @@ export default function Home() {
   const sendMessage = (text: string) => {
     append(
       { role: "user", content: text },
-      { body: { analysisReport: analysisResult?.report ?? null, candidates: analysisResult?.candidates ?? null } },
+      {
+        body: {
+          sessionId: analysisResult?.session_id ?? null,
+          analysisReport: analysisResult?.session_id ? null : analysisResult?.report ?? null,
+          candidates: analysisResult?.session_id ? null : analysisResult?.candidates ?? null,
+        },
+      },
     )
   }
 
@@ -117,6 +126,7 @@ export default function Home() {
             candidateNames={analysisResult?.candidates?.map((c: { name: string }) => c.name) ?? []}
             messages={messages}
             isLoading={isLoading}
+            chatError={error?.message}
             chatInput={chatInput}
             onInputChange={setChatInput}
             onSend={handleSend}

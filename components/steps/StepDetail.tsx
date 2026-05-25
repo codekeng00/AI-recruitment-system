@@ -8,6 +8,19 @@ interface Props {
 }
 
 export default function StepDetail({ result, selectedIdx, onSelect }: Props) {
+  if (result && !result.leaderboard?.length) {
+    return (
+      <div className="p-5">
+        <div className="bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800 rounded-lg p-4">
+          <p className="text-sm font-semibold text-red-800 dark:text-red-200">No candidate detail available</p>
+          <p className="text-xs text-red-700 dark:text-red-300 mt-1">
+            The backend did not return a ranked candidate. Check the parsing failure details in the ranking view.
+          </p>
+        </div>
+      </div>
+    )
+  }
+
   const backendCandidates = result?.leaderboard?.map(candidate => {
     const guide = result.interviewer_guides.find(item => item.candidate_name === candidate.name)
     const score = candidate.scoring_breakdown?.finalScore ?? 0
@@ -48,6 +61,9 @@ export default function StepDetail({ result, selectedIdx, onSelect }: Props) {
       strengths: strengthsText,
       weakness: weaknessText,
       questions: [...(guide?.technical_questions ?? []), ...(guide?.behavioral_questions ?? [])],
+      sourceFile: candidate.source_file,
+      rawSummary: candidate.raw_summary,
+      parsingWarnings: candidate.parsing_warnings ?? [],
     }
   })
 
@@ -56,6 +72,9 @@ export default function StepDetail({ result, selectedIdx, onSelect }: Props) {
   const r = 36
   const circ = 2 * Math.PI * r
   const offset = circ - (c.score / 100) * circ
+  const sourceFile = "sourceFile" in c && typeof c.sourceFile === "string" ? c.sourceFile : ""
+  const rawSummary = "rawSummary" in c && typeof c.rawSummary === "string" ? c.rawSummary : ""
+  const parsingWarnings = "parsingWarnings" in c && Array.isArray(c.parsingWarnings) ? c.parsingWarnings : []
 
   return (
     <div className="p-5 flex flex-col gap-4">
@@ -117,12 +136,25 @@ export default function StepDetail({ result, selectedIdx, onSelect }: Props) {
 
       <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl p-4">
         <p className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 mb-2">Analysis Report</p>
+        {sourceFile && (
+          <p className="text-[11px] text-slate-500 dark:text-slate-400 mb-2">Source: {sourceFile}</p>
+        )}
         <p className="text-xs text-slate-700 dark:text-slate-200 leading-relaxed">
           <span className="text-green-600 dark:text-green-400 font-medium">Strengths: </span>{c.strengths}
         </p>
         <p className="text-xs text-slate-700 dark:text-slate-200 leading-relaxed mt-1.5">
           <span className="text-red-500 dark:text-red-400 font-medium">To probe: </span>{c.weakness}
         </p>
+        {rawSummary && (
+          <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed mt-2">
+            <span className="font-medium">Extracted summary: </span>{rawSummary}
+          </p>
+        )}
+        {parsingWarnings.length > 0 && (
+          <p className="text-xs text-amber-700 dark:text-amber-300 leading-relaxed mt-2">
+            <span className="font-medium">Parsing warnings: </span>{parsingWarnings.join(" ")}
+          </p>
+        )}
       </div>
 
       <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl p-4">

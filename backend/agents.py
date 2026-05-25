@@ -651,10 +651,12 @@ class ResumeIngestorAgent:
         self,
         resume_texts: list[str],
         requirement_profile: RequirementProfile,
+        resume_sources: list[str] | None = None,
     ) -> list[CandidateProfile]:
         candidates = []
         for index, resume_text in enumerate(resume_texts, start=1):
-            candidates.append(self._parse_resume(index, resume_text, requirement_profile))
+            source_file = resume_sources[index - 1] if resume_sources and index - 1 < len(resume_sources) else None
+            candidates.append(self._parse_resume(index, resume_text, requirement_profile, source_file))
         return candidates
 
     def _parse_resume(
@@ -662,6 +664,7 @@ class ResumeIngestorAgent:
         index: int,
         resume_text: str,
         requirement_profile: RequirementProfile,
+        source_file: str | None = None,
     ) -> CandidateProfile:
         clean_resume_text = _redact_bias_attributes(resume_text)
         hard_pool = _dedupe(requirement_profile.hard_skills + HARD_SKILL_KEYWORDS)
@@ -669,6 +672,15 @@ class ResumeIngestorAgent:
         resume_hard = _find_keywords(clean_resume_text, [skill.lower() for skill in hard_pool])
         resume_soft = _find_keywords(clean_resume_text, [skill.lower() for skill in soft_pool])
         years = _extract_years(resume_text)
+        sections = self._detect_sections(clean_resume_text)
+        quality_score, warnings = self._parsing_quality(
+            clean_resume_text,
+            resume_hard,
+            resume_soft,
+            years,
+            _extract_education(clean_resume_text),
+            sections,
+        )
 
         return CandidateProfile(
             id=f"candidate-{index}",
@@ -686,7 +698,52 @@ class ResumeIngestorAgent:
                 "missing_hard_skills": self._missing(requirement_profile.hard_skills, resume_hard),
                 "missing_soft_skills": self._missing(requirement_profile.soft_skills, resume_soft),
             },
+            parsing_quality_score=quality_score,
+            parsing_warnings=warnings,
+            detected_sections=sections,
+            source_file=source_file,
         )
+
+    @staticmethod
+    def _detect_sections(resume_text: str) -> list[str]:
+        section_patterns = {
+            "education": r"^\s*(education|academic background|qualification)s?\b",
+            "experience": r"^\s*(experience|work experience|employment|professional experience)\b",
+            "skills": r"^\s*(skills|technical skills|core skills|competencies)\b",
+            "projects": r"^\s*(projects|portfolio|selected projects)\b",
+            "certifications": r"^\s*(certifications|certificates|licenses)\b",
+        }
+        detected = []
+        for section, pattern in section_patterns.items():
+            if re.search(pattern, resume_text, flags=re.I | re.M):
+                detected.append(section)
+        return detected
+
+    @staticmethod
+    def _parsing_quality(
+        resume_text: str,
+        hard_skills: list[str],
+        soft_skills: list[str],
+        years: float | None,
+        education: str | None,
+        sections: list[str],
+    ) -> tuple[int, list[str]]:
+        score = 100
+        warnings: list[str] = []
+        compact_len = len(re.sub(r"\s+", "", resume_text))
+        checks = [
+            (compact_len < 250, 25, "Resume text is very short; extraction may be incomplete."),
+            (not hard_skills and not soft_skills, 25, "No skills were detected."),
+            (years is None, 15, "No explicit years of experience detected."),
+            (education is None, 10, "No education signal detected."),
+            ("experience" not in sections, 10, "Experience section was not detected."),
+            ("skills" not in sections and len(hard_skills) < 2, 10, "Skills section was not detected."),
+        ]
+        for failed, penalty, message in checks:
+            if failed:
+                score -= penalty
+                warnings.append(message)
+        return max(0, min(100, score)), warnings
 
     @staticmethod
     def _extract_name(resume_text: str, index: int) -> str:
@@ -1056,6 +1113,18 @@ class MatcherScorerAgent:
             soft_skill_score=round(soft_skill_score, 4),
             matched_skills=matched_skills_list,
             missing_skills_detail=missing_skills_detail,
+            category_breakdown={
+                "technical_skills": round(skill_score * 70.0, 1),
+                "experience": round(experience_score * 15.0, 1),
+                "education": round(education_score * 5.0, 1),
+                "semantic_fit": round(semantic_score * 10.0, 1),
+            },
+            score_evidence={
+                "technical_skills": sorted(matched_hard) + sorted(matched_soft),
+                "experience": [f"{candidate.years_experience:g} years"] if candidate.years_experience else [],
+                "education": [candidate.education] if candidate.education else [],
+                "semantic_fit": [candidate.raw_summary[:240]] if candidate.raw_summary else [],
+            },
             hard_skill_reason=(
                 (
                     f"Matched {len(matched_hard)}/{len(required_hard)} hard skills"

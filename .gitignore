@@ -17,6 +17,10 @@
 __pycache__/
 *.py[cod]
 
+# app runtime data
+/data/sessions/
+/data/feedback/
+
 # next.js
 /.next/
 /out/

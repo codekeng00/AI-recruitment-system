@@ -3,11 +3,108 @@
 from __future__ import annotations
 
 import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from types import SimpleNamespace
+from unittest.mock import patch
 
 from backend import run_recruiting_workflow
+from backend.workflow import read_resume_file
 
 
 class RecruitingWorkflowTests(unittest.TestCase):
+    def test_image_resume_uses_ocr_text(self) -> None:
+        """Image resumes should be read through OCR before ingestion."""
+        with TemporaryDirectory() as temp_dir:
+            resume_path = Path(temp_dir) / "resume.png"
+            resume_path.write_bytes(b"fake image bytes")
+
+            class FakeImage:
+                def __enter__(self):
+                    return self
+
+                def __exit__(self, exc_type, exc, traceback):
+                    return False
+
+            fake_pil = SimpleNamespace(Image=SimpleNamespace(open=lambda _path: FakeImage()))
+            fake_tesseract = SimpleNamespace(
+                TesseractNotFoundError=RuntimeError,
+                image_to_string=lambda _image: "Name: OCR Candidate\nPython developer with 4 years experience.",
+            )
+
+            with patch.dict("sys.modules", {"PIL": fake_pil, "pytesseract": fake_tesseract}):
+                text = read_resume_file(resume_path)
+
+        self.assertIn("OCR Candidate", text)
+        result = run_recruiting_workflow(
+            "Role: Backend Engineer. Need Python. 2 years experience.",
+            [text],
+            resume_sources=["resume.png"],
+        )
+        self.assertEqual(result.candidates[0].name, "OCR Candidate")
+        self.assertEqual(result.candidates[0].source_file, "resume.png")
+        self.assertIn("Python", result.candidates[0].hard_skills)
+
+    def test_scanned_pdf_falls_back_to_ocr_when_text_is_empty(self) -> None:
+        """PDF parsing should OCR scanned files when pypdf extracts no useful text."""
+        with TemporaryDirectory() as temp_dir:
+            resume_path = Path(temp_dir) / "scanned.pdf"
+            resume_path.write_bytes(b"%PDF-1.4")
+
+            class FakePdfPage:
+                def extract_text(self):
+                    return ""
+
+            class FakePdfReader:
+                def __init__(self, _path):
+                    self.pages = [FakePdfPage()]
+
+            class FakeImage:
+                def __enter__(self):
+                    return self
+
+                def __exit__(self, exc_type, exc, traceback):
+                    return False
+
+            class FakePixmap:
+                def tobytes(self, _format):
+                    return b"fake png bytes"
+
+            class FakeFitzPage:
+                def get_pixmap(self, matrix, alpha):
+                    return FakePixmap()
+
+            class FakeDocument:
+                def __iter__(self):
+                    return iter([FakeFitzPage()])
+
+                def close(self):
+                    return None
+
+            fake_pypdf = SimpleNamespace(PdfReader=FakePdfReader)
+            fake_fitz = SimpleNamespace(
+                Matrix=lambda _x, _y: object(),
+                open=lambda _path: FakeDocument(),
+            )
+            fake_pil = SimpleNamespace(Image=SimpleNamespace(open=lambda _stream: FakeImage()))
+            fake_tesseract = SimpleNamespace(
+                TesseractNotFoundError=RuntimeError,
+                image_to_string=lambda _image: "Name: Scanned Candidate\nSQL analyst with 3 years experience.",
+            )
+
+            with patch.dict(
+                "sys.modules",
+                {
+                    "pypdf": fake_pypdf,
+                    "fitz": fake_fitz,
+                    "PIL": fake_pil,
+                    "pytesseract": fake_tesseract,
+                },
+            ):
+                text = read_resume_file(resume_path)
+
+        self.assertIn("Scanned Candidate", text)
+
     def test_scores_resume_against_required_skills_and_aliases(self) -> None:
         result = run_recruiting_workflow(
             """Role: Senior AI Engineer
@@ -308,6 +405,96 @@ class RecruitingWorkflowTests(unittest.TestCase):
         self.assertIn("Javascript", hard)
         self.assertIn("Typescript", hard)
         self.assertIn("Kubernetes", hard)
+
+    def test_ambiguous_jd_pauses_for_clarification(self) -> None:
+        """Vague JD should return a recruiter clarification pause, not fabricated scores."""
+        result = run_recruiting_workflow(
+            "Developer needed.",
+            ["Name: Dev One\nPython developer with 3 years experience."],
+        )
+
+        self.assertEqual(result.status, "needs_clarification")
+        self.assertTrue(result.human_action_required)
+        self.assertGreaterEqual(len(result.clarification_questions), 1)
+        self.assertEqual(len(result.leaderboard), 0)
+
+    def test_clarification_answers_resume_workflow(self) -> None:
+        """Recruiter answers should be folded into JD analysis and allow scoring."""
+        result = run_recruiting_workflow(
+            "Developer needed.",
+            ["Name: Dev One\nPython and SQL developer with 3 years experience."],
+            clarification_answers={
+                "target_role": "Backend Engineer",
+                "required_skills": "Python and SQL are mandatory.",
+            },
+        )
+
+        self.assertIn(result.status, {"success", "partial"})
+        self.assertGreater(len(result.leaderboard), 0)
+        self.assertIn("Recruiter clarification", result.report)
+
+    def test_duplicate_candidates_are_merged_before_scoring(self) -> None:
+        """Duplicate candidate records should be audited and not double-counted."""
+        resume = "Name: Alex Tan\nPython SQL AWS developer with 5 years experience."
+        result = run_recruiting_workflow(
+            "Role: Backend Engineer. Need Python, SQL, AWS. 3 years experience.",
+            [resume, resume],
+        )
+
+        self.assertEqual(len(result.leaderboard), 1)
+        self.assertEqual(len(result.duplicate_candidates), 1)
+        self.assertEqual(result.duplicate_candidates[0]["action"], "merged")
+
+    def test_candidate_level_parse_failure_keeps_valid_candidates(self) -> None:
+        """One failed resume should not fail the whole batch when another candidate is valid."""
+        result = run_recruiting_workflow(
+            "Role: Backend Engineer. Need Python. 2 years experience.",
+            ["Name: Valid Dev\nPython developer with 4 years experience."],
+            initial_parsing_failures=[{
+                "file_name": "scanned.pdf",
+                "reason": "No text extracted. The file may be scanned or image-only.",
+                "recoverable": True,
+            }],
+        )
+
+        self.assertEqual(result.status, "partial")
+        self.assertEqual(len(result.parsing_failures), 1)
+        self.assertGreater(len(result.leaderboard), 0)
+
+    def test_agentic_metadata_and_evidence_are_returned(self) -> None:
+        """Workflow should expose goal, supervisor plan, action trace, and evidence memory."""
+        result = run_recruiting_workflow(
+            "Role: Backend Engineer. Need Python and SQL. 2 years experience.",
+            ["Name: Evidence Dev\nPython and SQL developer with 4 years experience. Bachelor degree."],
+        )
+
+        self.assertIn("fair, evidence-grounded", result.workflow_goal)
+        self.assertGreater(len(result.execution_plan), 0)
+        self.assertGreater(len(result.agent_actions), 0)
+        self.assertGreater(len(result.evidence_records), 0)
+        self.assertTrue(any(item.get("doc_type") == "score_evidence" for item in result.evidence_records))
+        self.assertTrue(any(item.get("factors_considered") for item in result.decision_log))
+
+    def test_low_quality_resume_creates_human_checkpoint_without_silent_failure(self) -> None:
+        """Sparse resumes should be flagged for review while still returning partial output."""
+        result = run_recruiting_workflow(
+            "Role: Backend Engineer. Need Python and SQL. 2 years experience.",
+            ["Name: Sparse Candidate"],
+        )
+
+        self.assertTrue(result.partial_report)
+        self.assertTrue(any(item.get("stage") == "resume_quality_gate" for item in result.human_checkpoints))
+        self.assertIsNotNone(result.report)
+
+    def test_custom_weight_override_creates_learning_signal(self) -> None:
+        """Recruiter skill-weight overrides should be captured as controlled learning signals."""
+        result = run_recruiting_workflow(
+            "Role: Engineer. Need Python, React, AWS. 3 years experience.",
+            ["Name: React Dev\nReact and AWS developer with 5 years experience."],
+            custom_skill_weights={"React": 1.0, "Python": 0.2},
+        )
+
+        self.assertTrue(any(item.get("event_type") == "skill_weight_override" for item in result.learning_signals))
 
 
 if __name__ == "__main__":

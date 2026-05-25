@@ -26,6 +26,8 @@ class RequirementProfile:
     # Per-skill weights for PRD scoring formula: Score = Σ(Skill_match_i × Weight_i) + bonuses
     # Each skill gets a weight (0.0-1.0). Position in JD implies importance (earlier = higher).
     skill_weights: dict[str, float] = field(default_factory=dict)
+    assumptions: list[str] = field(default_factory=list)
+    evidence: list[dict] = field(default_factory=list)
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -37,6 +39,8 @@ class RequirementProfile:
             "industry_keywords": self.industry_keywords,
             "weights": self.weights,
             "skill_weights": self.skill_weights,
+            "assumptions": self.assumptions,
+            "evidence": self.evidence,
         }
 
 
@@ -52,6 +56,10 @@ class CandidateProfile:
     seniority_level: str = "Unknown"
     raw_summary: str = ""
     skill_matrix: dict[str, Any] = field(default_factory=dict)
+    parsing_quality_score: int = 0
+    parsing_warnings: list[str] = field(default_factory=list)
+    detected_sections: list[str] = field(default_factory=list)
+    source_file: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -65,6 +73,10 @@ class CandidateProfile:
             "seniority_level": self.seniority_level,
             "raw_summary": self.raw_summary,
             "skill_matrix": self.skill_matrix,
+            "parsing_quality_score": self.parsing_quality_score,
+            "parsing_warnings": self.parsing_warnings,
+            "detected_sections": self.detected_sections,
+            "source_file": self.source_file,
         }
 
 
@@ -89,6 +101,8 @@ class ScoreBreakdown:
     # Per-skill breakdown for transparency
     matched_skills: list[str] = field(default_factory=list)
     missing_skills_detail: list[str] = field(default_factory=list)
+    category_breakdown: dict[str, float] = field(default_factory=dict)
+    score_evidence: dict[str, list[str]] = field(default_factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -109,6 +123,8 @@ class ScoreBreakdown:
             # Skill details
             "matchedSkills": self.matched_skills,
             "missingSkillsDetail": self.missing_skills_detail,
+            "categoryBreakdown": self.category_breakdown,
+            "scoreEvidence": self.score_evidence,
         }
 
 
@@ -152,6 +168,32 @@ class InterviewerGuide:
 
 
 @dataclass(slots=True)
+class EvidenceRecord:
+    evidence_id: str
+    session_id: str
+    candidate_id: str = ""
+    candidate_name: str = ""
+    doc_type: str = ""
+    source_file: str = ""
+    field: str = ""
+    text: str = ""
+    confidence: float = 0.0
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "evidence_id": self.evidence_id,
+            "session_id": self.session_id,
+            "candidate_id": self.candidate_id,
+            "candidate_name": self.candidate_name,
+            "doc_type": self.doc_type,
+            "source_file": self.source_file,
+            "field": self.field,
+            "text": self.text,
+            "confidence": self.confidence,
+        }
+
+
+@dataclass(slots=True)
 class WorkflowResult:
     requirement_profile: RequirementProfile
     candidates: list[CandidateProfile]
@@ -162,10 +204,41 @@ class WorkflowResult:
     # BUG-11 FIX: expose LangGraph node traces so frontend can render
     # the ReAct thinking→action→observation flow from each pipeline node.
     node_traces: list[dict] = field(default_factory=list)
+    session_id: str = ""
+    status: str = "success"
+    partial_report: bool = False
+    errors: list[dict] = field(default_factory=list)
+    confidence_scores: dict[str, float] = field(default_factory=dict)
+    quality_scores: dict[str, float] = field(default_factory=dict)
+    quality_findings: list[dict] = field(default_factory=list)
+    special_cases: list[dict] = field(default_factory=list)
+    excluded_candidates: list[dict] = field(default_factory=list)
+    duplicate_candidates: list[dict] = field(default_factory=list)
+    parsing_failures: list[dict] = field(default_factory=list)
+    incomplete_candidates: list[dict] = field(default_factory=list)
+    missing_jd_requirements: list[str] = field(default_factory=list)
+    clarification_questions: list[dict] = field(default_factory=list)
+    clarification_answers: dict[str, str] = field(default_factory=dict)
+    route_history: list[dict] = field(default_factory=list)
+    decision_log: list[dict] = field(default_factory=list)
+    human_action_required: bool = False
+    pause_reason: str = ""
+    assumptions: list[str] = field(default_factory=list)
+    workflow_goal: str = ""
+    success_criteria: list[str] = field(default_factory=list)
+    execution_plan: list[dict] = field(default_factory=list)
+    current_plan_step: str = ""
+    agent_actions: list[dict] = field(default_factory=list)
+    learning_signals: list[dict] = field(default_factory=list)
+    human_checkpoints: list[dict] = field(default_factory=list)
+    evidence_records: list[dict] = field(default_factory=list)
 
     def to_dict(self) -> dict[str, Any]:
         return {
-            "requirement_profile": self.requirement_profile.to_dict(),
+            "session_id": self.session_id,
+            "status": self.status,
+            "partial_report": self.partial_report,
+            "requirement_profile": self.requirement_profile.to_dict() if self.requirement_profile else None,
             "candidates": [candidate.to_dict() for candidate in self.candidates],
             "leaderboard": [entry.to_dict() for entry in self.leaderboard],
             "interviewer_guides": [guide.to_dict() for guide in self.interviewer_guides],
@@ -173,4 +246,29 @@ class WorkflowResult:
             "vector_store_status": self.vector_store_status,
             # Expose node traces for frontend ReAct display
             "node_traces": self.node_traces,
+            "errors": self.errors,
+            "confidence_scores": self.confidence_scores,
+            "quality_scores": self.quality_scores,
+            "quality_findings": self.quality_findings,
+            "special_cases": self.special_cases,
+            "excluded_candidates": self.excluded_candidates,
+            "duplicate_candidates": self.duplicate_candidates,
+            "parsing_failures": self.parsing_failures,
+            "incomplete_candidates": self.incomplete_candidates,
+            "missing_jd_requirements": self.missing_jd_requirements,
+            "clarification_questions": self.clarification_questions,
+            "clarification_answers": self.clarification_answers,
+            "route_history": self.route_history,
+            "decision_log": self.decision_log,
+            "human_action_required": self.human_action_required,
+            "pause_reason": self.pause_reason,
+            "assumptions": self.assumptions,
+            "workflow_goal": self.workflow_goal,
+            "success_criteria": self.success_criteria,
+            "execution_plan": self.execution_plan,
+            "current_plan_step": self.current_plan_step,
+            "agent_actions": self.agent_actions,
+            "learning_signals": self.learning_signals,
+            "human_checkpoints": self.human_checkpoints,
+            "evidence_records": self.evidence_records,
         }
