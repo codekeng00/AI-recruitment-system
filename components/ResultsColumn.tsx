@@ -36,7 +36,7 @@ export default function ResultsColumn({
     <div className="flex-1 flex flex-col overflow-hidden">
 
       {/* Step bar */}
-      <div className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-700 flex flex-shrink-0">
+      <div className="bg-[#EEEEEE] dark:bg-slate-900 border-b border-slate-200 dark:border-slate-700 flex flex-shrink-0">
         {STEP_LABELS.map((label, i) => {
           const s = (i + 1) as Step
           const realDone = !demoMode && step > s
@@ -58,7 +58,7 @@ export default function ResultsColumn({
                 realDone
                   ? "text-green-600 border-green-500 hover:bg-green-50 dark:hover:bg-green-950/20 cursor-pointer"
                   : isActive
-                  ? "text-indigo-600 dark:text-indigo-400 border-indigo-600 dark:border-indigo-400"
+                  ? "text-[#3B1E54] dark:text-indigo-400 border-[#3B1E54] dark:border-indigo-400"
                   : demoMode
                   ? "text-slate-500 dark:text-slate-400 border-transparent hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
                   : "text-slate-300 dark:text-slate-700 border-transparent cursor-not-allowed"

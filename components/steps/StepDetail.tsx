@@ -86,8 +86,8 @@ export default function StepDetail({ result, selectedIdx, onSelect }: Props) {
             onClick={() => onSelect(i)}
             className={`text-xs px-3 py-1 rounded-full border transition ${
               i === selectedIdx
-                ? "bg-indigo-600 text-white border-indigo-600"
-                : "text-slate-500 dark:text-slate-400 border-slate-200 dark:border-slate-700 hover:border-indigo-300 dark:hover:border-indigo-500"
+                ? "bg-[#3B1E54] text-white border-[#3B1E54]"
+                : "text-slate-500 dark:text-slate-400 border-slate-200 dark:border-slate-700 hover:border-[#9B7EBD] dark:hover:border-indigo-500"
             }`}
           >
             {cand.medal} {cand.name}
@@ -100,8 +100,8 @@ export default function StepDetail({ result, selectedIdx, onSelect }: Props) {
           <svg width="90" height="90" viewBox="0 0 90 90">
             <defs>
               <linearGradient id="sg" x1="0%" y1="0%" x2="100%" y2="0%">
-                <stop offset="0%" stopColor="#6366f1" />
-                <stop offset="100%" stopColor="#818cf8" />
+                <stop offset="0%" stopColor="#3B1E54" />
+                <stop offset="100%" stopColor="#D4BEE4" />
               </linearGradient>
             </defs>
             <circle cx="45" cy="45" r={r} fill="none" stroke="#e2e8f0" strokeWidth="9" />
@@ -122,12 +122,12 @@ export default function StepDetail({ result, selectedIdx, onSelect }: Props) {
             <div key={s.name}>
               <div className="flex justify-between text-xs text-slate-600 dark:text-slate-300 mb-0.5">
                 <span>{s.name}</span>
-                <span className="font-semibold text-indigo-600 dark:text-indigo-400">{s.score}%</span>
+                <span className="font-semibold text-[#3B1E54] dark:text-indigo-400">{s.score}%</span>
               </div>
               <div className="bg-slate-100 dark:bg-slate-700 rounded-full h-1.5">
                 <div
                   className="h-1.5 rounded-full"
-                  style={{ width: `${Math.max(0, Math.min(100, s.score))}%`, background: "linear-gradient(90deg,#6366f1,#818cf8)", transition: "width .5s ease" }}
+                  style={{ width: `${Math.max(0, Math.min(100, s.score))}%`, background: "linear-gradient(90deg,#3B1E54,#D4BEE4)", transition: "width .5s ease" }}
                 />
               </div>
             </div>
@@ -136,7 +136,7 @@ export default function StepDetail({ result, selectedIdx, onSelect }: Props) {
       </div>
 
       <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl p-4">
-        <p className="text-sm font-semibold text-indigo-600 dark:text-indigo-400 mb-2">Analysis Report</p>
+        <p className="text-sm font-semibold text-[#3B1E54] dark:text-indigo-400 mb-2">Analysis Report</p>
         {sourceFile && (
           <p className="text-xs text-slate-500 dark:text-slate-400 mb-2">Source: {sourceFile}</p>
         )}
@@ -159,11 +159,11 @@ export default function StepDetail({ result, selectedIdx, onSelect }: Props) {
       </div>
 
       <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl p-4">
-        <p className="text-sm font-semibold text-indigo-600 dark:text-indigo-400 mb-3">Recommended Interview Questions</p>
+        <p className="text-sm font-semibold text-[#3B1E54] dark:text-indigo-400 mb-3">Recommended Interview Questions</p>
         <div className="flex flex-col gap-2.5">
           {c.questions.map((q, i) => (
             <div key={i} className="flex gap-2.5">
-              <div className="w-5 h-5 rounded-full bg-indigo-100 dark:bg-indigo-900/50 text-indigo-600 dark:text-indigo-400 text-[10px] font-bold flex items-center justify-center shrink-0 mt-0.5">
+              <div className="w-5 h-5 rounded-full bg-[#D4BEE4] dark:bg-indigo-900/50 text-[#3B1E54] dark:text-indigo-400 text-[10px] font-bold flex items-center justify-center shrink-0 mt-0.5">
                 {i + 1}
               </div>
               <p className="text-xs text-slate-700 dark:text-slate-200 leading-relaxed">{q}</p>

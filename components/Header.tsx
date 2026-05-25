@@ -8,7 +8,7 @@ interface Props {
 export default function Header({ dark, toggleDark, demoMode, toggleDemo }: Props) {
   return (
     <header className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-700 px-5 h-13 flex items-center gap-3 flex-shrink-0 shadow-sm">
-      <div className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0" style={{background: "linear-gradient(135deg, #6366f1 0%, #a855f7 100%)", boxShadow: "0 0 0 3px rgba(99,102,241,0.2), 0 4px 14px rgba(99,102,241,0.45)"}}>
+      <div className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0" style={{background: "linear-gradient(135deg, #3B1E54 0%, #9B7EBD 100%)"}}>
         <svg className="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           <circle cx="10" cy="8" r="3"/>
           <path d="M10 13c-3.314 0-6 2.239-6 5"/>
@@ -25,14 +25,14 @@ export default function Header({ dark, toggleDark, demoMode, toggleDemo }: Props
           onClick={toggleDemo}
           className={`text-xs rounded-full px-3 py-1 transition font-medium border ${
             demoMode
-              ? "bg-indigo-600 text-white border-indigo-600"
-              : "bg-white dark:bg-slate-800 text-slate-500 dark:text-slate-400 border-slate-200 dark:border-slate-700 hover:border-indigo-400 hover:text-indigo-600"
+              ? "text-white border-[#3B1E54] bg-[#3B1E54]"
+              : "bg-white dark:bg-slate-800 text-slate-500 dark:text-slate-400 border-slate-200 dark:border-slate-700 hover:border-[#9B7EBD] hover:text-[#3B1E54]"
           }`}
         >
           {demoMode ? "◼ Demo On" : "▶ Demo"}
         </button>
-        <span className="text-xs bg-indigo-50 dark:bg-indigo-900/40 text-indigo-600 dark:text-indigo-400 border border-indigo-100 dark:border-indigo-800 rounded-full px-3 py-1">
-          AI Maratono 2026
+        <span className="text-xs bg-[#D4BEE4] dark:bg-indigo-900/40 text-[#3B1E54] dark:text-indigo-400 border border-[#9B7EBD]/50 dark:border-indigo-800 rounded-full px-3 py-1">
+          AI Marathon 2026
         </span>
         <button
           onClick={toggleDark}

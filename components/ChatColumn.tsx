@@ -85,7 +85,7 @@ export default function ChatColumn({
                     <button
                       key={q}
                       onClick={() => onQuickSend?.(q)}
-                      className="text-xs text-left px-3 py-2 rounded-xl border border-indigo-200 dark:border-indigo-800 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950 transition"
+                      className="text-xs text-left px-3 py-2 rounded-xl border border-[#9B7EBD]/50 dark:border-indigo-800 text-[#3B1E54] dark:text-indigo-400 hover:bg-[#D4BEE4] dark:hover:bg-indigo-950 transition"
                     >
                       {q}
                     </button>
@@ -107,7 +107,7 @@ export default function ChatColumn({
             {messages.map(msg => (
               <div key={msg.id} className={`flex gap-2 ${msg.role === "user" ? "justify-end" : "justify-start"}`}>
                 {msg.role === "assistant" && (
-                  <div className="w-8 h-8 rounded-full bg-indigo-600 flex items-center justify-center shrink-0 mt-0.5">
+                  <div className="w-8 h-8 rounded-full bg-[#3B1E54] flex items-center justify-center shrink-0 mt-0.5">
                     <svg className="w-4 h-4 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                       <rect x="3" y="8" width="18" height="13" rx="3"/>
                       <circle cx="9" cy="14" r="1.5" fill="currentColor" stroke="none"/>
@@ -120,7 +120,7 @@ export default function ChatColumn({
                 )}
                 <div className={`max-w-[80%] px-3 py-2 rounded-2xl text-xs leading-relaxed whitespace-pre-wrap ${
                   msg.role === "user"
-                    ? "bg-indigo-600 text-white rounded-br-sm"
+                    ? "bg-[#3B1E54] text-white rounded-br-sm"
                     : "bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 shadow-sm border border-slate-200 dark:border-slate-700 rounded-bl-sm"
                 }`}>
                   {getMessageText(msg)}
@@ -137,7 +137,7 @@ export default function ChatColumn({
             ))}
             {isLoading && (
               <div className="flex gap-2">
-                <div className="w-8 h-8 rounded-full bg-indigo-600 flex items-center justify-center shrink-0 mt-0.5">
+                <div className="w-8 h-8 rounded-full bg-[#3B1E54] flex items-center justify-center shrink-0 mt-0.5">
                     <svg className="w-4 h-4 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                       <rect x="3" y="8" width="18" height="13" rx="3"/>
                       <circle cx="9" cy="14" r="1.5" fill="currentColor" stroke="none"/>
@@ -175,7 +175,7 @@ export default function ChatColumn({
       <div className="border-t border-slate-200 dark:border-slate-700 px-3 py-3 flex-shrink-0">
         <form onSubmit={onSend} className="flex gap-2 items-end">
           <textarea
-            className="flex-1 border border-slate-200 dark:border-slate-600 rounded-xl px-3 py-2 text-xs text-slate-800 dark:text-slate-100 bg-white dark:bg-slate-800 outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 dark:focus:ring-indigo-900 transition resize-none placeholder:text-slate-400 dark:placeholder:text-slate-500"
+            className="flex-1 border border-slate-200 dark:border-slate-600 rounded-xl px-3 py-2 text-xs text-slate-800 dark:text-slate-100 bg-white dark:bg-slate-800 outline-none focus:border-[#9B7EBD] focus:ring-2 focus:ring-[#D4BEE4] dark:focus:ring-indigo-900 transition resize-none placeholder:text-slate-400 dark:placeholder:text-slate-500"
             rows={2}
             value={chatInput}
             onChange={e => onInputChange(e.target.value)}
@@ -186,7 +186,7 @@ export default function ChatColumn({
           <button
             type="submit"
             disabled={isLoading || !chatInput.trim()}
-            className="bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-200 dark:disabled:bg-slate-700 text-white disabled:text-slate-400 dark:disabled:text-slate-500 px-4 py-2 rounded-xl text-xs font-medium transition self-end"
+            className="bg-[#3B1E54] hover:bg-[#2e1642] disabled:bg-slate-200 dark:disabled:bg-slate-700 text-white disabled:text-slate-400 dark:disabled:text-slate-500 px-4 py-2 rounded-xl text-xs font-medium transition self-end"
           >
             Send
           </button>

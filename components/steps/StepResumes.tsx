@@ -40,7 +40,7 @@ export default function StepResumes({ files, result }: Props) {
               {candidate.parsing_quality_score}/100
             </span>
           ) : i === 1 ? (
-            <span className="text-xs text-indigo-500 font-medium">Parsing</span>
+            <span className="text-xs text-[#9B7EBD] font-medium">Parsing</span>
           ) : (
             <span className="text-xs text-slate-400 dark:text-slate-500">Waiting</span>
           )}

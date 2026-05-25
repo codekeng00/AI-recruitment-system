@@ -7,6 +7,11 @@
   --foreground: #171717;
   --svg-score-text: #1e293b;
   --svg-score-sub: #94a3b8;
+  --color-primary: #3B1E54;
+  --color-primary-dark: #2e1642;
+  --color-secondary: #9B7EBD;
+  --color-accent: #D4BEE4;
+  --color-neutral: #EEEEEE;
 }
 
 .dark {
