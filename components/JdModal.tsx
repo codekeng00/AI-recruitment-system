@@ -53,22 +53,13 @@ export default function JdModal({ open, value, onClose }: Props) {
             <span className="text-base">📋</span>
             <span id="jd-modal-title" className="text-sm font-semibold text-[#3B1E54] dark:text-indigo-300">Job Description</span>
           </div>
-          <div className="flex items-center gap-2">
-            <button
-              aria-label="Clear job description"
-              onClick={() => setDraft("")}
-              className="text-xs text-[#9B7EBD] border border-[#D4BEE4] dark:border-indigo-700 px-2.5 py-1 rounded-full hover:bg-[#D4BEE4]/30 dark:hover:bg-indigo-900/40 transition"
-            >
-              🗑 Clear
-            </button>
-            <button
-              aria-label="Close"
-              onClick={() => onClose()}
-              className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 text-lg leading-none transition"
-            >
-              ✕
-            </button>
-          </div>
+          <button
+            aria-label="Close"
+            onClick={() => onClose()}
+            className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 text-lg leading-none transition"
+          >
+            ✕
+          </button>
         </div>
 
         {/* Body */}
@@ -83,9 +74,13 @@ export default function JdModal({ open, value, onClose }: Props) {
 
           {/* Footer */}
           <div className="flex items-center justify-between mt-3">
-            <span className="text-[11px] text-slate-400 dark:text-slate-500">
-              {draft.length > 0 ? `${draft.length} chars` : ""}
-            </span>
+            <button
+              aria-label="Clear job description"
+              onClick={() => setDraft("")}
+              className="text-xs text-[#9B7EBD] border border-[#D4BEE4] dark:border-indigo-700 px-2.5 py-1.5 rounded-lg hover:bg-[#D4BEE4]/30 dark:hover:bg-indigo-900/40 transition"
+            >
+              🗑 Clear
+            </button>
             <div className="flex gap-2">
               <button
                 onClick={() => onClose()}
