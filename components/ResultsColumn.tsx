@@ -54,7 +54,7 @@ export default function ResultsColumn({
                 if (clickable) onStepChange(s)
               }}
               disabled={!clickable}
-              className={`flex-1 py-2.5 text-center text-[10px] font-medium border-b-2 transition-colors ${
+              className={`flex-1 py-2.5 text-center text-sm font-medium border-b-2 transition-colors ${
                 realDone
                   ? "text-green-600 border-green-500 hover:bg-green-50 dark:hover:bg-green-950/20 cursor-pointer"
                   : isActive

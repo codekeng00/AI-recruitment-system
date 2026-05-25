@@ -13,12 +13,12 @@ export default function Header({ dark, toggleDark, demoMode, toggleDemo }: Props
       </div>
       <div>
         <h1 className="text-sm font-semibold text-slate-800 dark:text-slate-100">AI Recruitment Assistant</h1>
-        <p className="text-[10px] text-green-500">● Online</p>
+        <p className="text-[11px] text-green-500">● Online</p>
       </div>
       <div className="ml-auto flex items-center gap-2">
         <button
           onClick={toggleDemo}
-          className={`text-[10px] rounded-full px-3 py-1 transition font-medium border ${
+          className={`text-xs rounded-full px-3 py-1 transition font-medium border ${
             demoMode
               ? "bg-indigo-600 text-white border-indigo-600"
               : "bg-white dark:bg-slate-800 text-slate-500 dark:text-slate-400 border-slate-200 dark:border-slate-700 hover:border-indigo-400 hover:text-indigo-600"
@@ -26,7 +26,7 @@ export default function Header({ dark, toggleDark, demoMode, toggleDemo }: Props
         >
           {demoMode ? "◼ Demo On" : "▶ Demo"}
         </button>
-        <span className="text-[10px] bg-indigo-50 dark:bg-indigo-900/40 text-indigo-600 dark:text-indigo-400 border border-indigo-100 dark:border-indigo-800 rounded-full px-3 py-1">
+        <span className="text-xs bg-indigo-50 dark:bg-indigo-900/40 text-indigo-600 dark:text-indigo-400 border border-indigo-100 dark:border-indigo-800 rounded-full px-3 py-1">
           AI Maratono 2026
         </span>
         <button

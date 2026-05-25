@@ -71,7 +71,7 @@ export default function StepRanking({
             {failureMessage(result)}
           </p>
           {result.status && (
-            <p className="text-[11px] uppercase tracking-wide font-semibold text-red-600 dark:text-red-300 mt-3">
+            <p className="text-xs uppercase tracking-wide font-semibold text-red-600 dark:text-red-300 mt-3">
               Status: {result.status}
             </p>
           )}
@@ -149,8 +149,8 @@ export default function StepRanking({
                 opacity: pos === 0 ? 1 : 0.72,
               }}
             />
-            <span className="text-xs font-semibold text-slate-800 dark:text-slate-100 max-w-24 truncate">{c.name}</span>
-            <span className="text-sm font-bold text-indigo-600 dark:text-indigo-400">{c.score}</span>
+            <span className="text-sm font-semibold text-slate-800 dark:text-slate-100 max-w-24 truncate">{c.name}</span>
+            <span className="text-base font-bold text-indigo-600 dark:text-indigo-400">{c.score}</span>
           </button>
         ))}
       </div>
@@ -176,21 +176,21 @@ export default function StepRanking({
                   className="min-w-0 flex-1 flex items-center gap-3 text-left"
                 >
                   <span className="text-xs font-bold text-slate-400 w-7 flex-shrink-0">#{i + 1}</span>
-                  <span className="flex-1 text-sm font-semibold text-slate-800 dark:text-slate-100 truncate">{c.name}</span>
+                  <span className="flex-1 text-base font-semibold text-slate-800 dark:text-slate-100 truncate">{c.name}</span>
                   <div className="w-24 bg-slate-100 dark:bg-slate-700 rounded-full h-1.5 flex-shrink-0">
                     <div
                       className="h-1.5 rounded-full"
                       style={{ width: `${Math.max(0, Math.min(100, c.score))}%`, background: "linear-gradient(90deg,#6366f1,#818cf8)" }}
                     />
                   </div>
-                  <span className="text-sm font-bold text-indigo-600 dark:text-indigo-400 min-w-[28px] text-right">{c.score}</span>
+                  <span className="text-lg font-bold text-indigo-600 dark:text-indigo-400 min-w-[28px] text-right">{c.score}</span>
                 </button>
                 <div className="flex items-center gap-2 flex-shrink-0">
                   <button
                     type="button"
                     onClick={() => onSendEmailInvite?.(c)}
                     disabled={emailDisabled}
-                    className="px-2.5 py-1.5 rounded-md border border-slate-200 dark:border-slate-700 text-[11px] font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed"
+                    className="px-2.5 py-1.5 rounded-md border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed"
                     title={!c.email ? "No candidate email detected" : "Send email invite"}
                   >
                     {emailPending ? "Sending" : "Email invite"}
@@ -199,14 +199,14 @@ export default function StepRanking({
                     type="button"
                     onClick={() => onSendLinkedInInvite?.(c)}
                     disabled={linkedinDisabled}
-                    className="px-2.5 py-1.5 rounded-md border border-slate-200 dark:border-slate-700 text-[11px] font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed"
+                    className="px-2.5 py-1.5 rounded-md border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed"
                   >
                     {linkedinPending ? "Preparing" : "LinkedIn invite"}
                   </button>
                 </div>
               </div>
               {status ? (
-                <p className="pl-10 text-[11px] text-slate-500 dark:text-slate-400">{status}</p>
+                <p className="pl-10 text-xs text-slate-500 dark:text-slate-400">{status}</p>
               ) : null}
             </div>
           )

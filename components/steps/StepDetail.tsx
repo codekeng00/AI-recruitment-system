@@ -111,7 +111,7 @@ export default function StepDetail({ result, selectedIdx, onSelect }: Props) {
               strokeLinecap="round" transform="rotate(-90 45 45)"
               style={{ transition: "stroke-dashoffset .6s ease" }}
             />
-            <text x="45" y="41" textAnchor="middle" fontSize="18" fontWeight="700" fill="var(--svg-score-text)">{c.score}</text>
+            <text x="45" y="41" textAnchor="middle" fontSize="22" fontWeight="700" fill="var(--svg-score-text)">{c.score}</text>
             <text x="45" y="54" textAnchor="middle" fontSize="9" fill="var(--svg-score-sub)">Overall</text>
           </svg>
           <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">{c.name}</span>
@@ -120,7 +120,7 @@ export default function StepDetail({ result, selectedIdx, onSelect }: Props) {
         <div className="flex-1 flex flex-col gap-2">
           {c.skills.map(s => (
             <div key={s.name}>
-              <div className="flex justify-between text-[10px] text-slate-600 dark:text-slate-300 mb-0.5">
+              <div className="flex justify-between text-xs text-slate-600 dark:text-slate-300 mb-0.5">
                 <span>{s.name}</span>
                 <span className="font-semibold text-indigo-600 dark:text-indigo-400">{s.score}%</span>
               </div>
@@ -136,9 +136,9 @@ export default function StepDetail({ result, selectedIdx, onSelect }: Props) {
       </div>
 
       <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl p-4">
-        <p className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 mb-2">Analysis Report</p>
+        <p className="text-sm font-semibold text-indigo-600 dark:text-indigo-400 mb-2">Analysis Report</p>
         {sourceFile && (
-          <p className="text-[11px] text-slate-500 dark:text-slate-400 mb-2">Source: {sourceFile}</p>
+          <p className="text-xs text-slate-500 dark:text-slate-400 mb-2">Source: {sourceFile}</p>
         )}
         <p className="text-xs text-slate-700 dark:text-slate-200 leading-relaxed">
           <span className="text-green-600 dark:text-green-400 font-medium">Strengths: </span>{c.strengths}
@@ -159,11 +159,11 @@ export default function StepDetail({ result, selectedIdx, onSelect }: Props) {
       </div>
 
       <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl p-4">
-        <p className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 mb-3">Recommended Interview Questions</p>
+        <p className="text-sm font-semibold text-indigo-600 dark:text-indigo-400 mb-3">Recommended Interview Questions</p>
         <div className="flex flex-col gap-2.5">
           {c.questions.map((q, i) => (
             <div key={i} className="flex gap-2.5">
-              <div className="w-5 h-5 rounded-full bg-indigo-100 dark:bg-indigo-900/50 text-indigo-600 dark:text-indigo-400 text-[9px] font-bold flex items-center justify-center shrink-0 mt-0.5">
+              <div className="w-5 h-5 rounded-full bg-indigo-100 dark:bg-indigo-900/50 text-indigo-600 dark:text-indigo-400 text-[10px] font-bold flex items-center justify-center shrink-0 mt-0.5">
                 {i + 1}
               </div>
               <p className="text-xs text-slate-700 dark:text-slate-200 leading-relaxed">{q}</p>

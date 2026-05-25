@@ -30,10 +30,10 @@ export default function StepResumes({ files, result }: Props) {
       ))}
       {rows.map((candidate, i) => (
         <div key={`${candidate.name}-${i}`} className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-4 py-3 flex items-center gap-3">
-          <span className="text-[11px] font-semibold text-slate-400 dark:text-slate-500 w-8">DOC</span>
+          <span className="text-xs font-semibold text-slate-400 dark:text-slate-500 w-8">DOC</span>
           <div className="flex-1 min-w-0">
             <span className="block text-xs text-slate-700 dark:text-slate-200 truncate">{candidate.name}</span>
-            <span className="block text-[11px] text-slate-400 dark:text-slate-500 truncate">{candidate.source_file ?? names[i] ?? "resume"}</span>
+            <span className="block text-xs text-slate-400 dark:text-slate-500 truncate">{candidate.source_file ?? names[i] ?? "resume"}</span>
           </div>
           {typeof candidate.parsing_quality_score === "number" ? (
             <span className={`text-xs font-medium ${candidate.parsing_quality_score >= 60 ? "text-green-600" : "text-amber-600"}`}>

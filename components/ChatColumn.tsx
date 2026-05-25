@@ -107,7 +107,7 @@ export default function ChatColumn({
             {messages.map(msg => (
               <div key={msg.id} className={`flex gap-2 ${msg.role === "user" ? "justify-end" : "justify-start"}`}>
                 {msg.role === "assistant" && (
-                  <div className="w-7 h-7 rounded-full bg-indigo-600 flex items-center justify-center text-white text-[10px] font-bold shrink-0 mt-0.5">AI</div>
+                  <div className="w-7 h-7 rounded-full bg-indigo-600 flex items-center justify-center text-white text-[11px] font-bold shrink-0 mt-0.5">AI</div>
                 )}
                 <div className={`max-w-[80%] px-3 py-2 rounded-2xl text-xs leading-relaxed whitespace-pre-wrap ${
                   msg.role === "user"
@@ -117,13 +117,13 @@ export default function ChatColumn({
                   {getMessageText(msg)}
                 </div>
                 {msg.role === "user" && (
-                  <div className="w-7 h-7 rounded-full bg-slate-200 dark:bg-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300 text-[10px] font-bold shrink-0 mt-0.5">You</div>
+                  <div className="w-7 h-7 rounded-full bg-slate-200 dark:bg-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300 text-[11px] font-bold shrink-0 mt-0.5">You</div>
                 )}
               </div>
             ))}
             {isLoading && (
               <div className="flex gap-2">
-                <div className="w-7 h-7 rounded-full bg-indigo-600 flex items-center justify-center text-white text-[10px] font-bold shrink-0 mt-0.5">AI</div>
+                <div className="w-7 h-7 rounded-full bg-indigo-600 flex items-center justify-center text-white text-[11px] font-bold shrink-0 mt-0.5">AI</div>
                 <div className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-sm px-3 py-2.5 rounded-2xl rounded-bl-sm flex gap-1 items-center">
                   {[0, 150, 300].map(d => (
                     <div key={d} className="w-1.5 h-1.5 bg-slate-400 dark:bg-slate-500 rounded-full animate-bounce" style={{ animationDelay: `${d}ms` }} />
@@ -133,7 +133,7 @@ export default function ChatColumn({
             )}
             {chatError && (
               <div className="flex gap-2">
-                <div className="w-7 h-7 rounded-full bg-red-600 flex items-center justify-center text-white text-[10px] font-bold shrink-0 mt-0.5">!</div>
+                <div className="w-7 h-7 rounded-full bg-red-600 flex items-center justify-center text-white text-[11px] font-bold shrink-0 mt-0.5">!</div>
                 <div className="max-w-[80%] bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300 border border-red-200 dark:border-red-800 px-3 py-2 rounded-2xl rounded-bl-sm text-xs leading-relaxed">
                   {chatError}
                 </div>
