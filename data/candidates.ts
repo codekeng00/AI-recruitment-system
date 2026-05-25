@@ -2,7 +2,7 @@ import type { Candidate } from "@/lib/types"
 
 export const CANDIDATES: Candidate[] = [
   {
-    name: "Zhang San", score: 92, medal: "🥇",
+    name: "Zhang", score: 92, medal: "🥇",
     skills: [
       { name: "Python", score: 95 },
       { name: "System Design", score: 88 },
