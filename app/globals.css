@@ -26,6 +26,26 @@
   --font-mono: var(--font-geist-mono);
 }
 
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+@keyframes spinReverse {
+  to { transform: rotate(-360deg); }
+}
+@keyframes pulse-ring {
+  0%, 100% { opacity: 0.3; transform: scale(1); }
+  50%       { opacity: 0.7; transform: scale(1.08); }
+}
+@keyframes overlayIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+.animate-spin-slow    { animation: spin        2.4s linear infinite; }
+.animate-spin-reverse { animation: spinReverse 1.8s linear infinite; }
+.animate-pulse-ring   { animation: pulse-ring  2s ease-in-out infinite; }
+.animate-overlay-in   { animation: overlayIn   0.25s ease both; }
+
 @keyframes fadeIn {
   from { opacity: 0; }
   to   { opacity: 1; }
