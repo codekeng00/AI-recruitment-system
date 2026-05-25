@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect, useRef } from "react"
+import { useState, useEffect, useLayoutEffect, useRef } from "react"
 
 interface Props {
   open: boolean
@@ -11,23 +11,26 @@ interface Props {
 export default function JdModal({ open, value, onClose }: Props) {
   const [draft, setDraft] = useState(value)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
+  const onCloseRef = useRef(onClose)
+
+  useLayoutEffect(() => { onCloseRef.current = onClose }, [onClose])
 
   useEffect(() => {
     if (open) {
       setDraft(value)
-      setTimeout(() => textareaRef.current?.focus(), 50)
+      textareaRef.current?.focus()
     }
   }, [open, value])
 
   useEffect(() => {
     if (!open) return
     const handler = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose()
-      if ((e.metaKey || e.ctrlKey) && e.key === "Enter") onClose(draft)
+      if (e.key === "Escape") onCloseRef.current()
+      if ((e.metaKey || e.ctrlKey) && e.key === "Enter") onCloseRef.current(draft)
     }
     document.addEventListener("keydown", handler)
     return () => document.removeEventListener("keydown", handler)
-  }, [open, draft, onClose])
+  }, [open, draft])
 
   if (!open) return null
 
@@ -38,6 +41,9 @@ export default function JdModal({ open, value, onClose }: Props) {
       onClick={() => onClose()}
     >
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="jd-modal-title"
         className="bg-white dark:bg-slate-900 rounded-xl shadow-2xl w-full max-w-lg mx-4 animate-slide-up"
         onClick={e => e.stopPropagation()}
       >
@@ -45,16 +51,18 @@ export default function JdModal({ open, value, onClose }: Props) {
         <div className="flex items-center justify-between px-4 py-3 border-b border-slate-100 dark:border-slate-700">
           <div className="flex items-center gap-2">
             <span className="text-base">📋</span>
-            <span className="text-sm font-semibold text-[#3B1E54] dark:text-indigo-300">Job Description</span>
+            <span id="jd-modal-title" className="text-sm font-semibold text-[#3B1E54] dark:text-indigo-300">Job Description</span>
           </div>
           <div className="flex items-center gap-2">
             <button
+              aria-label="Clear job description"
               onClick={() => setDraft("")}
               className="text-xs text-[#9B7EBD] border border-[#D4BEE4] dark:border-indigo-700 px-2.5 py-1 rounded-full hover:bg-[#D4BEE4]/30 dark:hover:bg-indigo-900/40 transition"
             >
               🗑 Clear
             </button>
             <button
+              aria-label="Close"
               onClick={() => onClose()}
               className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 text-lg leading-none transition"
             >
