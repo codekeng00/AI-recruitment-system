@@ -28,7 +28,7 @@ export default function StepJD({ profile, isLoading }: Props) {
         </p>
         <div className="flex flex-wrap gap-2">
           {skills.map((tag, index) => (
-            <span key={`${tag}-${index}`} className="bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400 border border-indigo-100 dark:border-indigo-800 text-xs rounded-full px-3 py-0.5">
+            <span key={`${tag}-${index}`} className="bg-[#D4BEE4] dark:bg-indigo-900/30 text-[#3B1E54] dark:text-indigo-400 border border-[#9B7EBD]/40 dark:border-indigo-800 text-xs rounded-full px-3 py-0.5">
               {tag}
             </span>
           ))}
