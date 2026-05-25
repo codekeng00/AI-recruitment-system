@@ -78,6 +78,7 @@ export default function StepDetail({ result, selectedIdx, onSelect }: Props) {
 
   return (
     <div className="p-5 flex flex-col gap-4">
+
       <div className="flex gap-2 flex-wrap">
         {candidates.map((cand, i) => (
           <button

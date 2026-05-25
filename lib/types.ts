@@ -50,6 +50,9 @@ export interface LeaderboardEntry {
   id?: string
   rank?: number
   name: string
+  email?: string
+  phone?: string
+  linkedin_url?: string
   years_experience?: number | null
   education?: string | null
   hard_skills?: string[]
@@ -66,6 +69,25 @@ export interface LeaderboardEntry {
   missing_skills?: string[]
   recommendation?: string
   linkedin_outreach?: string
+}
+
+export interface OutreachEvent {
+  event_id: string
+  session_id: string
+  candidate_id?: string
+  candidate_name?: string
+  channel: "email" | "linkedin"
+  message_type?: string
+  recipient?: string
+  subject?: string
+  status: "preview" | "sent" | "failed" | "simulated" | "confirmation_required"
+  provider_message_id?: string
+  exam_url?: string
+  exam_link_status?: string
+  reason?: string
+  linkedin_url?: string
+  message?: string
+  created_at: string
 }
 
 export interface InterviewerGuide {
@@ -128,4 +150,5 @@ export interface WorkflowResult {
   learning_signals?: Array<Record<string, unknown>>
   human_checkpoints?: Array<Record<string, unknown>>
   evidence_records?: Array<Record<string, unknown>>
+  outreach_events?: OutreachEvent[]
 }

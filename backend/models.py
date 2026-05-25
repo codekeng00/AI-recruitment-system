@@ -48,6 +48,9 @@ class RequirementProfile:
 class CandidateProfile:
     id: str
     name: str
+    email: str = ""
+    phone: str = ""
+    linkedin_url: str = ""
     years_experience: float | None = None
     education: str | None = None
     hard_skills: list[str] = field(default_factory=list)
@@ -65,6 +68,9 @@ class CandidateProfile:
         return {
             "id": self.id,
             "name": self.name,
+            "email": self.email,
+            "phone": self.phone,
+            "linkedin_url": self.linkedin_url,
             "years_experience": self.years_experience,
             "education": self.education,
             "hard_skills": self.hard_skills,

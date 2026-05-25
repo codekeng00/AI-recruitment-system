@@ -231,6 +231,10 @@ EDUCATION_PATTERNS = [
     (r"(?:\bdiploma\b|\bassociate\b|大专|专科)", "Diploma"),
 ]
 
+EMAIL_RE = re.compile(r"\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b", re.I)
+LINKEDIN_RE = re.compile(r"https?://(?:www\.)?linkedin\.com/in/[A-Za-z0-9%._~/-]+", re.I)
+PHONE_RE = re.compile(r"(?:\+?\d[\d\s().-]{7,}\d)")
+
 COLLECTION_NAME = "candidate_profiles"
 
 # --- Skill adjacency: related skills that deserve partial credit ---
@@ -685,6 +689,9 @@ class ResumeIngestorAgent:
         return CandidateProfile(
             id=f"candidate-{index}",
             name=self._extract_name(resume_text, index),
+            email=self._extract_email(resume_text),
+            phone=self._extract_phone(resume_text),
+            linkedin_url=self._extract_linkedin_url(resume_text),
             years_experience=years,
             education=_extract_education(clean_resume_text),
             hard_skills=resume_hard,
@@ -703,6 +710,25 @@ class ResumeIngestorAgent:
             detected_sections=sections,
             source_file=source_file,
         )
+
+    @staticmethod
+    def _extract_email(resume_text: str) -> str:
+        match = EMAIL_RE.search(resume_text)
+        return match.group(0).strip() if match else ""
+
+    @staticmethod
+    def _extract_linkedin_url(resume_text: str) -> str:
+        match = LINKEDIN_RE.search(resume_text)
+        return match.group(0).rstrip(").,;") if match else ""
+
+    @staticmethod
+    def _extract_phone(resume_text: str) -> str:
+        for match in PHONE_RE.finditer(resume_text):
+            value = re.sub(r"\s+", " ", match.group(0)).strip(" .,-()")
+            digit_count = len(re.sub(r"\D", "", value))
+            if 8 <= digit_count <= 16:
+                return value
+        return ""
 
     @staticmethod
     def _detect_sections(resume_text: str) -> list[str]:

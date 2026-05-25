@@ -2,7 +2,7 @@
 
 import { useChat } from "@ai-sdk/react"
 import { useState } from "react"
-import type { Step, WorkflowResult } from "@/lib/types"
+import type { LeaderboardEntry, Step, WorkflowResult } from "@/lib/types"
 import { useDarkMode } from "@/hooks/useDarkMode"
 import Header from "@/components/Header"
 import ChatColumn from "@/components/ChatColumn"
@@ -27,6 +27,8 @@ export default function Home() {
   const [analysisResult, setAnalysisResult] = useState<WorkflowResult | null>(null)
   const [analysisError, setAnalysisError] = useState("")
   const [isAnalyzing, setIsAnalyzing] = useState(false)
+  const [outreachPendingKey, setOutreachPendingKey] = useState<string | null>(null)
+  const [outreachStatusByCandidate, setOutreachStatusByCandidate] = useState<Record<string, string>>({})
 
   const [demoMode, setDemoMode] = useState(false)
   const [demoStep, setDemoStep] = useState<Step>(3)
@@ -66,6 +68,8 @@ export default function Home() {
     setConfigOpen(false)
     setAnalysisError("")
     setAnalysisResult(null)
+    setOutreachPendingKey(null)
+    setOutreachStatusByCandidate({})
     setSelectedIdx(0)
     setIsAnalyzing(true)
     setStep(1)
@@ -100,6 +104,60 @@ export default function Home() {
   const toggleDemo = () => {
     setDemoMode(d => !d)
     setDemoSelectedIdx(0)
+  }
+
+  const sendOutreach = async (candidate: LeaderboardEntry, channel: "email" | "linkedin") => {
+    const sessionId = analysisResult?.session_id
+    const candidateId = candidate.id || candidate.name
+    const pendingKey = `${candidateId}:${channel}`
+    if (!sessionId || !candidateId || outreachPendingKey) return
+
+    setOutreachPendingKey(pendingKey)
+    setOutreachStatusByCandidate(prev => ({
+      ...prev,
+      [candidateId]: channel === "email" ? "Email outreach in progress." : "LinkedIn invite preparation in progress.",
+    }))
+
+    try {
+      const response = await fetch("/api/outreach", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          session_id: sessionId,
+          candidate_id: candidateId,
+          channel,
+          mode: "send",
+        }),
+      })
+      const payload = await response.json()
+
+      if (!response.ok) {
+        throw new Error(payload.reason || "Outreach failed.")
+      }
+
+      if (channel === "linkedin" && payload.linkedin_url) {
+        window.open(payload.linkedin_url, "_blank", "noopener,noreferrer")
+        if (payload.message && navigator.clipboard) {
+          try {
+            await navigator.clipboard.writeText(payload.message)
+          } catch {
+            // Clipboard access can be blocked by browser permissions; the message is still shown in status.
+          }
+        }
+      }
+
+      setOutreachStatusByCandidate(prev => ({
+        ...prev,
+        [candidateId]: `${channel === "email" ? "Email" : "LinkedIn"} ${payload.status}: ${payload.message_type || "invite"}`,
+      }))
+    } catch (error) {
+      setOutreachStatusByCandidate(prev => ({
+        ...prev,
+        [candidateId]: error instanceof Error ? error.message : "Outreach failed.",
+      }))
+    } finally {
+      setOutreachPendingKey(null)
+    }
   }
 
   return (
@@ -151,6 +209,10 @@ export default function Home() {
             files={files}
             result={analysisResult}
             isAnalyzing={isAnalyzing}
+            onSendEmailInvite={(candidate) => sendOutreach(candidate, "email")}
+            onSendLinkedInInvite={(candidate) => sendOutreach(candidate, "linkedin")}
+            outreachPendingKey={outreachPendingKey}
+            outreachStatusByCandidate={outreachStatusByCandidate}
           />
         </div>
 

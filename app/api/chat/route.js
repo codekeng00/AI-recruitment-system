@@ -39,6 +39,9 @@ function classifyQuestion(question) {
   if (/\b(rank|ranking|top|score|why.*first|leaderboard)\b/.test(q)) {
     return { type: "ranking_explanation", docTypes: ["score_evidence", "report"] }
   }
+  if (/\b(email|invite|invitation|linkedin|outreach|sent|maildrop|exam link)\b/.test(q)) {
+    return { type: "outreach_status", docTypes: ["outreach_event", "score_evidence", "job_description"] }
+  }
   if (/\b(interview|question|probe|screen)\b/.test(q)) {
     return { type: "interview_preparation", docTypes: ["interview_guide", "score_evidence", "parsed_resume"] }
   }
