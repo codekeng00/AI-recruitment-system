@@ -35,7 +35,7 @@ export default function ConfigPanel({
   }
 
   return (
-    <div className="bg-[#EEEEEE] dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 p-3 flex-shrink-0">
+    <div className="bg-[#EEEEEE] dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 p-3 flex-shrink-0 animate-fade-in">
       <div className="flex items-center justify-between mb-2">
         <span className="text-xs font-semibold text-[#3B1E54] dark:text-indigo-400">Analysis Config</span>
         <button onClick={onToggle} className="text-xs text-slate-400 dark:text-slate-500 hover:text-slate-600 dark:hover:text-slate-300">

@@ -71,7 +71,7 @@ export default function ResultsColumn({
       </div>
 
       {/* Step content */}
-      <div className="flex-1 overflow-y-auto">
+      <div key={activeStep} className="flex-1 overflow-y-auto animate-fade-in">
         {demoMode ? (
           <>
             {demoStep === 1 && <StepJD />}

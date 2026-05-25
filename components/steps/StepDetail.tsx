@@ -1,5 +1,24 @@
+"use client"
+
+import { useEffect, useState } from "react"
 import { CANDIDATES } from "@/data/candidates"
 import type { WorkflowResult } from "@/lib/types"
+
+function CountUp({ to, duration = 900 }: { to: number; duration?: number }) {
+  const [val, setVal] = useState(0)
+  useEffect(() => {
+    let frame: number
+    const start = performance.now()
+    const tick = (now: number) => {
+      const p = Math.min((now - start) / duration, 1)
+      setVal(Math.round(p * to))
+      if (p < 1) frame = requestAnimationFrame(tick)
+    }
+    frame = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(frame)
+  }, [to, duration])
+  return <>{val}</>
+}
 
 interface Props {
   result?: WorkflowResult | null
@@ -111,7 +130,7 @@ export default function StepDetail({ result, selectedIdx, onSelect }: Props) {
               strokeLinecap="round" transform="rotate(-90 45 45)"
               style={{ transition: "stroke-dashoffset .6s ease" }}
             />
-            <text x="45" y="41" textAnchor="middle" fontSize="22" fontWeight="700" fill="var(--svg-score-text)">{c.score}</text>
+            <text x="45" y="41" textAnchor="middle" fontSize="22" fontWeight="700" fill="var(--svg-score-text)"><CountUp to={c.score} /></text>
             <text x="45" y="54" textAnchor="middle" fontSize="9" fill="var(--svg-score-sub)">Overall</text>
           </svg>
           <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">{c.name}</span>
