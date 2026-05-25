@@ -5,7 +5,7 @@ interface Props {
   toggleDemo: () => void
 }
 
-export default function Header({ dark, toggleDark, demoMode, toggleDemo }: Props) {
+export default function Header({ dark, toggleDark }: Props) {
   return (
     <header className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-700 px-5 h-13 flex items-center gap-3 flex-shrink-0 shadow-sm">
       <div className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0" style={{background: "linear-gradient(135deg, #3B1E54 0%, #9B7EBD 100%)"}}>
@@ -21,17 +21,7 @@ export default function Header({ dark, toggleDark, demoMode, toggleDemo }: Props
         <p className="text-[11px] text-green-500">● Online</p>
       </div>
       <div className="ml-auto flex items-center gap-2">
-        <button
-          onClick={toggleDemo}
-          className={`text-xs rounded-full px-3 py-1 transition font-medium border ${
-            demoMode
-              ? "text-white border-[#3B1E54] bg-[#3B1E54]"
-              : "bg-white dark:bg-slate-800 text-slate-500 dark:text-slate-400 border-slate-200 dark:border-slate-700 hover:border-[#9B7EBD] hover:text-[#3B1E54]"
-          }`}
-        >
-          {demoMode ? "◼ Demo On" : "▶ Demo"}
-        </button>
-        <span className="text-xs bg-[#D4BEE4] dark:bg-indigo-900/40 text-[#3B1E54] dark:text-indigo-400 border border-[#9B7EBD]/50 dark:border-indigo-800 rounded-full px-3 py-1">
+<span className="text-xs bg-[#D4BEE4] dark:bg-indigo-900/40 text-[#3B1E54] dark:text-indigo-400 border border-[#9B7EBD]/50 dark:border-indigo-800 rounded-full px-3 py-1">
           AI Marathon 2026
         </span>
         <button
