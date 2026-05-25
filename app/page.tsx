@@ -34,6 +34,8 @@ export default function Home() {
   const [demoStep, setDemoStep] = useState<Step>(3)
   const [demoSelectedIdx, setDemoSelectedIdx] = useState(0)
 
+  const [mobileTab, setMobileTab] = useState<"chat" | "results">("chat")
+
   const sendMessage = (text: string) => {
     append(
       { role: "user", content: text },
@@ -92,6 +94,7 @@ export default function Home() {
 
       setAnalysisResult(payload.result)
       setStep(3)
+      setMobileTab("results")
     } catch (error) {
       setAnalysisError(error instanceof Error ? error.message : "Analysis failed.")
       setStep(0)
@@ -161,7 +164,7 @@ export default function Home() {
   }
 
   return (
-    <div className={`flex flex-col h-screen ${dark ? "dark" : ""}`}>
+    <div className={`${dark ? "dark" : ""}`}>
       <div className="flex flex-col h-screen bg-slate-50 dark:bg-slate-950">
 
         <Header
@@ -171,49 +174,69 @@ export default function Home() {
           toggleDemo={toggleDemo}
         />
 
-        <div className="flex flex-1 overflow-hidden">
-          <ChatColumn
-            configOpen={configOpen}
-            jd={jd}
-            files={files}
-            onConfigToggle={() => setConfigOpen(o => !o)}
-            onJdChange={setJd}
-            onFilesAdd={(items) => {
-              setFiles(prev => [...prev, ...items.map(item => item.name)])
-              setResumeFiles(prev => [...prev, ...items])
-            }}
-            onFileRemove={handleRemoveFile}
-            onAnalyze={handleAnalyze}
-            analysisError={analysisError}
-            isAnalyzing={isAnalyzing}
-            analysisReady={analysisResult !== null}
-            candidateNames={analysisResult?.candidates?.map((c: { name: string }) => c.name) ?? []}
-            messages={messages}
-            isLoading={isLoading}
-            chatError={error?.message}
-            chatInput={chatInput}
-            onInputChange={setChatInput}
-            onSend={handleSend}
-            onQuickSend={handleQuickSend}
-          />
-          <ResultsColumn
-            demoMode={demoMode}
-            demoStep={demoStep}
-            demoSelectedIdx={demoSelectedIdx}
-            onDemoStepChange={setDemoStep}
-            onDemoSelect={setDemoSelectedIdx}
-            step={step}
-            onStepChange={setStep}
-            selectedIdx={selectedIdx}
-            onSelect={setSelectedIdx}
-            files={files}
-            result={analysisResult}
-            isAnalyzing={isAnalyzing}
-            onSendEmailInvite={(candidate) => sendOutreach(candidate, "email")}
-            onSendLinkedInInvite={(candidate) => sendOutreach(candidate, "linkedin")}
-            outreachPendingKey={outreachPendingKey}
-            outreachStatusByCandidate={outreachStatusByCandidate}
-          />
+        <div className="flex flex-1 overflow-hidden min-h-0">
+          <div className={`${mobileTab === "chat" ? "flex" : "hidden"} md:flex flex-col w-full md:w-[42%] min-w-0 h-full overflow-hidden`}>
+            <ChatColumn
+              configOpen={configOpen}
+              jd={jd}
+              files={files}
+              onConfigToggle={() => setConfigOpen(o => !o)}
+              onJdChange={setJd}
+              onFilesAdd={(items) => {
+                setFiles(prev => [...prev, ...items.map(item => item.name)])
+                setResumeFiles(prev => [...prev, ...items])
+              }}
+              onFileRemove={handleRemoveFile}
+              onAnalyze={handleAnalyze}
+              analysisError={analysisError}
+              isAnalyzing={isAnalyzing}
+              analysisReady={analysisResult !== null}
+              candidateNames={analysisResult?.candidates?.map((c: { name: string }) => c.name) ?? []}
+              messages={messages}
+              isLoading={isLoading}
+              chatError={error?.message}
+              chatInput={chatInput}
+              onInputChange={setChatInput}
+              onSend={handleSend}
+              onQuickSend={handleQuickSend}
+            />
+          </div>
+          <div className={`${mobileTab === "results" ? "flex" : "hidden"} md:flex flex-col flex-1 min-w-0 overflow-hidden`}>
+            <ResultsColumn
+              demoMode={demoMode}
+              demoStep={demoStep}
+              demoSelectedIdx={demoSelectedIdx}
+              onDemoStepChange={setDemoStep}
+              onDemoSelect={setDemoSelectedIdx}
+              step={step}
+              onStepChange={setStep}
+              selectedIdx={selectedIdx}
+              onSelect={setSelectedIdx}
+              files={files}
+              result={analysisResult}
+              isAnalyzing={isAnalyzing}
+              onSendEmailInvite={(candidate) => sendOutreach(candidate, "email")}
+              onSendLinkedInInvite={(candidate) => sendOutreach(candidate, "linkedin")}
+              outreachPendingKey={outreachPendingKey}
+              outreachStatusByCandidate={outreachStatusByCandidate}
+            />
+          </div>
+        </div>
+
+        {/* Mobile tab bar */}
+        <div className="md:hidden flex-shrink-0 flex border-t border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
+          <button
+            onClick={() => setMobileTab("chat")}
+            className={`flex-1 py-3 text-sm font-medium transition border-t-2 ${mobileTab === "chat" ? "text-[#9B7EBD] border-[#9B7EBD]" : "text-slate-400 border-transparent"}`}
+          >
+            Chat
+          </button>
+          <button
+            onClick={() => setMobileTab("results")}
+            className={`flex-1 py-3 text-sm font-medium transition border-t-2 ${mobileTab === "results" ? "text-[#9B7EBD] border-[#9B7EBD]" : "text-slate-400 border-transparent"}`}
+          >
+            Results
+          </button>
         </div>
 
       </div>

@@ -53,7 +53,7 @@ export default function ChatColumn({
   }
 
   return (
-    <div className="w-[42%] flex flex-col bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-700">
+    <div className="flex flex-col h-full w-full min-h-0 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-700">
 
       <ConfigPanel
         open={configOpen}

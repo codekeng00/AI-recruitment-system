@@ -43,7 +43,7 @@ export default function ConfigPanel({
         </button>
       </div>
 
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
         <div>
           <p className="text-xs text-slate-500 dark:text-slate-400 mb-1 font-medium">Job Description (JD)</p>
           <textarea
