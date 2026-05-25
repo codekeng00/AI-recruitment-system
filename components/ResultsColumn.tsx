@@ -26,10 +26,6 @@ export default function ResultsColumn({
   step, onStepChange, selectedIdx, onSelect, files, result, isAnalyzing,
 }: Props) {
   const activeStep = demoMode ? demoStep : step
-  const latestPlan = result?.execution_plan?.slice(-3) ?? []
-  const checkpoints = result?.human_checkpoints ?? []
-  const actions = result?.agent_actions?.slice(-5) ?? []
-  const evidenceCount = result?.evidence_records?.length ?? 0
 
   return (
     <div className="flex-1 flex flex-col overflow-hidden">
@@ -62,55 +58,6 @@ export default function ResultsColumn({
           )
         })}
       </div>
-
-      {!demoMode && result && (
-        <div className="border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-4 py-3">
-          <div className="grid grid-cols-4 gap-3 text-xs">
-            <div className="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-3">
-              <p className="font-semibold text-slate-700 dark:text-slate-200">Goal</p>
-              <p className="mt-1 text-slate-500 dark:text-slate-400 line-clamp-2">{result.workflow_goal}</p>
-            </div>
-            <div className="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-3">
-              <p className="font-semibold text-slate-700 dark:text-slate-200">Plan</p>
-              <p className="mt-1 text-slate-500 dark:text-slate-400">{result.current_plan_step || "Ready"} · {latestPlan.length} recent steps</p>
-            </div>
-            <div className={`rounded-lg border p-3 ${checkpoints.length ? "border-amber-300 bg-amber-50 dark:border-amber-800 dark:bg-amber-950/40" : "border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"}`}>
-              <p className="font-semibold text-slate-700 dark:text-slate-200">Checkpoints</p>
-              <p className="mt-1 text-slate-500 dark:text-slate-400">{checkpoints.length} human review item{checkpoints.length === 1 ? "" : "s"}</p>
-            </div>
-            <div className="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-3">
-              <p className="font-semibold text-slate-700 dark:text-slate-200">Memory</p>
-              <p className="mt-1 text-slate-500 dark:text-slate-400">{evidenceCount} evidence records · {actions.length} recent actions</p>
-            </div>
-          </div>
-          {(latestPlan.length > 0 || checkpoints.length > 0) && (
-            <div className="mt-3 grid grid-cols-2 gap-3 text-xs">
-              <div className="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-3">
-                <p className="font-semibold text-slate-700 dark:text-slate-200 mb-2">Supervisor Plan</p>
-                <div className="space-y-2">
-                  {latestPlan.map((item, index) => (
-                    <div key={`${item.step}-${index}`} className="flex gap-2 text-slate-500 dark:text-slate-400">
-                      <span className="font-medium text-slate-700 dark:text-slate-200">{String(item.action ?? "continue")}</span>
-                      <span className="line-clamp-1">{String(item.reason ?? "")}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-              <div className="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-3">
-                <p className="font-semibold text-slate-700 dark:text-slate-200 mb-2">Review Checkpoints</p>
-                <div className="space-y-2">
-                  {(checkpoints.length ? checkpoints.slice(-3) : [{ reason: "No human checkpoint required.", required_action: "Autonomous workflow continued." }]).map((item, index) => (
-                    <div key={`${item.checkpoint_id ?? "cp"}-${index}`} className="text-slate-500 dark:text-slate-400">
-                      <span className="font-medium text-slate-700 dark:text-slate-200">{String(item.stage ?? "workflow")}: </span>
-                      <span>{String(item.reason ?? "")}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-          )}
-        </div>
-      )}
 
       {/* Step content */}
       <div className="flex-1 overflow-y-auto">
