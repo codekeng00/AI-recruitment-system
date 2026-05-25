@@ -80,10 +80,8 @@ export interface OutreachEvent {
   message_type?: string
   recipient?: string
   subject?: string
-  status: "preview" | "sent" | "failed" | "simulated" | "confirmation_required"
+  status: "preview" | "sent" | "sent_demo" | "failed" | "simulated" | "confirmation_required"
   provider_message_id?: string
-  exam_url?: string
-  exam_link_status?: string
   reason?: string
   linkedin_url?: string
   message?: string

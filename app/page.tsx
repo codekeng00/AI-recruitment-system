@@ -146,9 +146,13 @@ export default function Home() {
         }
       }
 
+      const statusText = channel === "email" && payload.status === "sent_demo"
+        ? "Email sent: demo outbox record created"
+        : `${channel === "email" ? "Email" : "LinkedIn"} ${payload.status}: ${payload.message_type || "invite"}`
+
       setOutreachStatusByCandidate(prev => ({
         ...prev,
-        [candidateId]: `${channel === "email" ? "Email" : "LinkedIn"} ${payload.status}: ${payload.message_type || "invite"}`,
+        [candidateId]: statusText,
       }))
     } catch (error) {
       setOutreachStatusByCandidate(prev => ({

@@ -33,15 +33,17 @@ export async function POST(req) {
     })
 
     const event = result.outreachEvents?.at(-1) ?? null
+    const status = result.sendResult?.status ?? event?.status ?? "failed"
     const response = {
-      status: result.sendResult?.status ?? event?.status ?? "failed",
-      reason: result.sendResult?.reason ?? result.errors?.[0]?.message ?? "",
+      status,
+      reason: status === "failed" ? result.sendResult?.reason ?? result.errors?.at(-1)?.message ?? "" : "",
+      provider: result.sendResult?.provider ?? "",
+      provider_message_id: result.sendResult?.provider_message_id ?? event?.provider_message_id ?? "",
       channel,
       message_type: event?.message_type ?? result.messageDraft?.message_type ?? result.linkedinDraft?.message_type ?? "",
       candidate_name: result.candidate?.name ?? "",
       recipient: event?.recipient ?? result.candidate?.email ?? result.sendResult?.linkedin_url ?? "",
       subject: event?.subject ?? result.messageDraft?.subject ?? "",
-      exam_link_status: result.examLinkStatus,
       event_id: event?.event_id ?? "",
       linkedin_url: result.sendResult?.linkedin_url ?? event?.linkedin_url ?? "",
       message: result.linkedinDraft?.message ?? result.messageDraft?.text ?? "",
