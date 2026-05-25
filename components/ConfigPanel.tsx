@@ -29,6 +29,8 @@ export default function ConfigPanel({
     setModalOpen(false)
   }
 
+  const openModal = () => setModalOpen(true)
+
   if (!open) {
     return (
       <button
@@ -60,15 +62,35 @@ export default function ConfigPanel({
             <p className="text-xs text-slate-500 dark:text-slate-400 mb-1 font-medium">Job Description (JD)</p>
             {jd ? (
               <div
-                onClick={() => setModalOpen(true)}
+                role="button"
+                tabIndex={0}
+                aria-label="Edit job description"
+                aria-haspopup="dialog"
+                onClick={openModal}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault()
+                    openModal()
+                  }
+                }}
                 className="relative border border-[#9B7EBD] dark:border-indigo-600 rounded-lg h-16 cursor-pointer overflow-hidden hover:border-[#3B1E54] dark:hover:border-indigo-400 transition bg-white dark:bg-slate-700 px-2.5 py-2"
               >
                 <p className="text-[9px] text-slate-600 dark:text-slate-300 leading-relaxed line-clamp-3">{jd}</p>
-                <div className="absolute bottom-1 right-1.5 text-[9px] text-[#9B7EBD] dark:text-indigo-400">✏️ Edit</div>
+                <div className="absolute bottom-1 right-1.5 text-[9px] text-[#9B7EBD] dark:text-indigo-400" aria-hidden="true">✏️ Edit</div>
               </div>
             ) : (
               <div
-                onClick={() => setModalOpen(true)}
+                role="button"
+                tabIndex={0}
+                aria-label="Edit job description"
+                aria-haspopup="dialog"
+                onClick={openModal}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault()
+                    openModal()
+                  }
+                }}
                 className="flex flex-col items-center justify-center border-2 border-dashed border-[#9B7EBD]/60 dark:border-indigo-700 rounded-lg h-16 cursor-pointer hover:border-[#9B7EBD] hover:bg-[#D4BEE4]/10 dark:hover:bg-indigo-900/20 transition gap-1 bg-white dark:bg-slate-700"
               >
                 <span className="text-sm">✏️</span>
