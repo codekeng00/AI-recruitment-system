@@ -5,6 +5,7 @@ import path from "node:path"
 import { promisify } from "node:util"
 import { NextResponse } from "next/server"
 import { saveAnalysisSession, saveFeedbackRecord } from "@/lib/session-store"
+import { storeResumesToChroma, isChromaAvailable } from "@/lib/chromadb-client"
 
 export const runtime = "nodejs"
 
@@ -89,11 +90,15 @@ async function runPythonBackend(jobDescription, resumes, options = {}) {
     }
     const pythonCandidates = process.platform === "win32" ? ["py", "python"] : ["python3", "python"]
     const missingCommands = []
+    // 确保 Python 能找到 backend 模块：将项目根目录添加到 PYTHONPATH
+    const projectRoot = process.cwd()
+    const env = { ...process.env, PYTHONPATH: projectRoot }
 
     for (const command of pythonCandidates) {
       try {
         const { stdout } = await execFileAsync(command, args, {
-          cwd: /* turbopackIgnore: true */ process.cwd(),
+          cwd: projectRoot,
+          env: env,
           maxBuffer: 1024 * 1024 * 8,
           windowsHide: true,
           timeout: 120000,
@@ -169,11 +174,35 @@ export async function POST(req) {
       customSkillWeights,
     })
     const sessionResumes = sessionResumesFromParsedOutput(result, cleanResumes)
+
+    // 准备 ChromaDB 存储所需的简历数据（包含候选人 ID 和姓名）
+    const chromaResumes = sessionResumes.map((resume, index) => {
+      const candidate = (result.candidates || [])[index] || {}
+      return {
+        name: resume.name,
+        text: resume.text,
+        candidateId: candidate.id || `candidate-${index + 1}`,
+        candidateName: candidate.name || `Candidate ${index + 1}`,
+      }
+    })
+
     const session = await saveAnalysisSession({
       jobDescription: cleanJobDescription,
       resumes: sessionResumes,
       result,
     })
+
+    // 将简历存储到 ChromaDB 以供后续语义搜索（失败不影响主流程）
+    try {
+      const chromaOk = await isChromaAvailable()
+      if (chromaOk) {
+        await storeResumesToChroma(session.session_id, chromaResumes, cleanJobDescription, result)
+        console.log("[Analyze] Resumes stored to ChromaDB for session", session.session_id)
+      }
+    } catch (chromaError) {
+      console.warn("[Analyze] ChromaDB storage failed (non-blocking):", chromaError.message)
+    }
+
     return NextResponse.json({ result: session.workflow_outputs })
   } catch (error) {
     return NextResponse.json(
