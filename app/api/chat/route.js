@@ -66,6 +66,10 @@ Use ONLY these chunks as your knowledge base. The recruitment pipeline has alrea
 function routeQuestion(question, activeCandidateName, activeCandidateId) {
   const q = String(question ?? "").toLowerCase()
 
+  if (/\b(email|invite|invitation|linkedin|outreach|sent|maildrop)\b/.test(q)) {
+    return { type: "outreach_status", docTypes: ["outreach_event", "score_evidence", "job_description"] }
+  }
+
   let questionType = "general"
   let docTypes = ["resume", "parsed_resume", "score_evidence", "interview_guide", "skill_matrix"]
   let needsRetrieval = true
@@ -86,7 +90,7 @@ function routeQuestion(question, activeCandidateName, activeCandidateId) {
     questionType = "candidate_comparison"
     needsRetrieval = true
     docTypes = ["parsed_resume", "score_evidence", "skill_matrix"]
-    targetCandidate = "" // 比较类问题需要检索所有候选人
+    targetCandidate = ""
     targetCandidateId = ""
   }
   // 3. 排名/评分解释类问题
