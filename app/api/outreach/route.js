@@ -34,16 +34,27 @@ export async function POST(req) {
 
     const event = result.outreachEvents?.at(-1) ?? null
     const status = result.sendResult?.status ?? event?.status ?? "failed"
+    const recipient = event?.recipient ?? result.candidate?.email ?? result.sendResult?.linkedin_url ?? ""
+    const maildropMailbox = recipient.toLowerCase().endsWith("@maildrop.cc")
+      ? recipient.split("@")[0]
+      : ""
     const response = {
       status,
       reason: status === "failed" ? result.sendResult?.reason ?? result.errors?.at(-1)?.message ?? "" : "",
       provider: result.sendResult?.provider ?? "",
       provider_message_id: result.sendResult?.provider_message_id ?? event?.provider_message_id ?? "",
+      provider_response: result.sendResult?.response ?? event?.provider_response ?? "",
+      provider_accepted: result.sendResult?.accepted ?? event?.provider_accepted ?? [],
+      provider_rejected: result.sendResult?.rejected ?? event?.provider_rejected ?? [],
       channel,
       message_type: event?.message_type ?? result.messageDraft?.message_type ?? result.linkedinDraft?.message_type ?? "",
       candidate_name: result.candidate?.name ?? "",
-      recipient: event?.recipient ?? result.candidate?.email ?? result.sendResult?.linkedin_url ?? "",
+      recipient,
+      original_recipient: event?.original_recipient ?? result.sendResult?.original_recipient ?? "",
+      maildrop_inbox: maildropMailbox,
+      maildrop_inbox_url: maildropMailbox ? `https://maildrop.cc/inbox/?mailbox=${encodeURIComponent(maildropMailbox)}` : "",
       subject: event?.subject ?? result.messageDraft?.subject ?? "",
+      email_content_agent: event?.email_content_agent ?? result.emailContentAgent ?? null,
       event_id: event?.event_id ?? "",
       linkedin_url: result.sendResult?.linkedin_url ?? event?.linkedin_url ?? "",
       message: result.linkedinDraft?.message ?? result.messageDraft?.text ?? "",

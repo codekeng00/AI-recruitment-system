@@ -149,6 +149,7 @@ export default function Home() {
           candidate_id: candidateId,
           channel,
           mode: "send",
+          force: channel === "email",
         }),
       })
       const payload = await response.json()
@@ -168,7 +169,11 @@ export default function Home() {
         }
       }
 
-      const statusText = channel === "email" && payload.status === "sent_demo"
+      const statusText = channel === "email" && payload.status === "sent"
+        ? payload.maildrop_inbox
+          ? `Email accepted by SMTP. Check Maildrop inbox: ${payload.maildrop_inbox}`
+          : "Email accepted by SMTP"
+        : channel === "email" && payload.status === "sent_demo"
         ? "Email sent: demo outbox record created"
         : `${channel === "email" ? "Email" : "LinkedIn"} ${payload.status}: ${payload.message_type || "invite"}`
 

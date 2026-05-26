@@ -79,12 +79,17 @@ export interface OutreachEvent {
   channel: "email" | "linkedin"
   message_type?: string
   recipient?: string
+  original_recipient?: string
   subject?: string
   status: "preview" | "sent" | "sent_demo" | "failed" | "simulated" | "confirmation_required"
   provider_message_id?: string
+  provider_response?: string
+  provider_accepted?: string[]
+  provider_rejected?: string[]
   reason?: string
   linkedin_url?: string
   message?: string
+  email_content_agent?: Record<string, unknown> | null
   created_at: string
 }
 
