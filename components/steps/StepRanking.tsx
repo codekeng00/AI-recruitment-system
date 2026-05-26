@@ -32,7 +32,7 @@ interface Props {
 }
 
 const PODIUM_HEIGHTS = [80, 56, 40]
-const MEDALS = ["1", "2", "3"]
+const MEDALS = ["🥇", "🥈", "🥉"]
 
 function asText(value: unknown) {
   return typeof value === "string" ? value : ""
@@ -175,7 +175,7 @@ export default function StepRanking({
             title="Open Details & Report"
             aria-label={`Open Details & Report for ${c.name}`}
           >
-            <span className="text-xs font-bold text-slate-500 dark:text-slate-400">#{pos + 1}</span>
+            <span className="text-lg">{MEDALS[pos]}</span>
             <div
               className="w-16 rounded-t-xl group-hover:brightness-110"
               style={{
@@ -225,7 +225,7 @@ export default function StepRanking({
                   title="Open Details & Report"
                   aria-label={`Open Details & Report for ${c.name}`}
                 >
-                  <span className="text-xs font-bold text-slate-400 w-7 flex-shrink-0">#{i + 1}</span>
+                  <span className="w-7 flex-shrink-0 text-center">{i < 3 ? <span className="text-base">{MEDALS[i]}</span> : <span className="text-xs font-bold text-slate-400">#{i + 1}</span>}</span>
                   <span className="flex-1 text-base font-semibold text-slate-800 dark:text-slate-100 truncate">{c.name}</span>
                   <div className="w-24 bg-slate-100 dark:bg-slate-700 rounded-full h-1.5 flex-shrink-0">
                     <div

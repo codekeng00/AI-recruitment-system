@@ -65,6 +65,13 @@
 .animate-slide-up   { animation: slideUp  0.25s ease both; }
 .animate-fade-in-up { animation: fadeInUp 0.4s ease both; }
 
+@keyframes progressSweep {
+  0%   { transform: translateX(-100%) scaleX(0.4); }
+  60%  { transform: translateX(60%)   scaleX(0.9); }
+  100% { transform: translateX(200%)  scaleX(0.4); }
+}
+.animate-progress-bar { animation: progressSweep 1.6s ease-in-out infinite; }
+
 body {
   background: var(--background);
   color: var(--foreground);

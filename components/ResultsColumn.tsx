@@ -43,11 +43,13 @@ export default function ResultsColumn({
           const s = (i + 1) as Step
           const realDone = !demoMode && step > s
           const isActive = activeStep === s
-          const clickable = demoMode || (!isAnalyzing && (
+          const clickable = demoMode || (
             analysisReady
-              ? s === 3 || (s === 4 && hasRankedCandidates)
+              ? s !== 4 || hasRankedCandidates
+              : isAnalyzing
+              ? s > 0 && s <= step
               : step > 0 && s === step
-          ))
+          )
 
           return (
             <button
@@ -76,7 +78,7 @@ export default function ResultsColumn({
                   : "text-slate-300 dark:text-slate-700 border-transparent cursor-not-allowed"
               }`}
             >
-              {realDone ? `✓ ${label}` : `${i + 1}. ${label}`}
+              {`${i + 1}. ${label}`}
             </button>
           )
         })}
@@ -95,7 +97,7 @@ export default function ResultsColumn({
           <>
             {step === 0 && <EmptyState />}
             {step === 1 && <StepJD profile={result?.requirement_profile} isLoading={isAnalyzing} />}
-            {step === 2 && <StepResumes files={files} result={result ?? undefined} />}
+            {step === 2 && <StepResumes files={files} result={result ?? undefined} isAnalyzing={isAnalyzing} />}
             {step === 3 && (
               <StepRanking
                 result={result}

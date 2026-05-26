@@ -5,18 +5,19 @@ const DEMO_FILES = ["zhang_san_resume.pdf", "li_si_resume.pdf", "wang_wu_resume.
 interface Props {
   files: string[]
   result?: WorkflowResult
+  isAnalyzing?: boolean
 }
 
-export default function StepResumes({ files, result }: Props) {
+export default function StepResumes({ files, result, isAnalyzing }: Props) {
   const names = files.length > 0 ? files : DEMO_FILES
   const candidates = result?.candidates ?? []
   const checkpoints = result?.human_checkpoints?.filter(item => item.stage === "resume_quality_gate") ?? []
   const rows = candidates.length > 0
     ? candidates
-    : names.map((name, index) => ({
+    : names.map((name) => ({
         name,
         source_file: name,
-        parsing_quality_score: index === 0 ? 100 : undefined,
+        parsing_quality_score: undefined,
       }))
 
   return (
@@ -39,10 +40,18 @@ export default function StepResumes({ files, result }: Props) {
             <span className={`text-xs font-medium ${candidate.parsing_quality_score >= 60 ? "text-green-600" : "text-amber-600"}`}>
               {candidate.parsing_quality_score}/100
             </span>
-          ) : i === 1 ? (
-            <span className="text-xs text-[#9B7EBD] font-medium">Parsing</span>
+          ) : isAnalyzing ? (
+            <span
+              className="inline-block w-16 h-1.5 rounded-full overflow-hidden"
+              style={{ background: "rgba(155,126,189,0.2)", animationDelay: `${i * 300}ms` }}
+            >
+              <span
+                className="block h-full rounded-full animate-progress-bar"
+                style={{ width: "50%", background: "#9B7EBD", animationDelay: `${i * 300}ms` }}
+              />
+            </span>
           ) : (
-            <span className="text-xs text-slate-400 dark:text-slate-500">Waiting</span>
+            <span className="text-xs text-slate-400 dark:text-slate-500">—</span>
           )}
         </div>
       ))}

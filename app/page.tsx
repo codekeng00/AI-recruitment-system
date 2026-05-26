@@ -218,6 +218,11 @@ export default function Home() {
           demoMode={demoMode}
           toggleDemo={toggleDemo}
         />
+        {isAnalyzing && (
+          <div className="h-0.5 flex-shrink-0 overflow-hidden" style={{background: "rgba(59,30,84,0.15)"}}>
+            <div className="h-full w-1/2 animate-progress-bar" style={{background: "#9B7EBD"}} />
+          </div>
+        )}
 
         <div className="flex flex-1 overflow-hidden min-h-0">
           <div className={`${mobileTab === "chat" ? "flex" : "hidden"} md:flex flex-col w-full md:w-[42%] min-w-0 h-full overflow-hidden`}>
@@ -288,34 +293,6 @@ export default function Home() {
 
       </div>
 
-      {isAnalyzing && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center animate-overlay-in" style={{background: "rgba(15,10,25,0.72)", backdropFilter: "blur(4px)"}}>
-          <div className="flex flex-col items-center gap-6">
-
-            {/* Concentric spinning rings */}
-            <div className="relative w-28 h-28 flex items-center justify-center">
-              <svg className="absolute inset-0 w-full h-full animate-spin-slow" viewBox="0 0 112 112" fill="none">
-                <circle cx="56" cy="56" r="50" stroke="#3B1E54" strokeWidth="4" strokeOpacity="0.3"/>
-                <circle cx="56" cy="56" r="50" stroke="#9B7EBD" strokeWidth="4"
-                  strokeDasharray="80 235" strokeLinecap="round"
-                  style={{transformOrigin: "56px 56px"}}/>
-              </svg>
-              <svg className="absolute inset-0 w-full h-full animate-spin-reverse" viewBox="0 0 112 112" fill="none">
-                <circle cx="56" cy="56" r="36" stroke="#D4BEE4" strokeWidth="3"
-                  strokeDasharray="50 176" strokeLinecap="round"
-                  style={{transformOrigin: "56px 56px"}}/>
-              </svg>
-              <div className="w-10 h-10 rounded-full animate-pulse-ring" style={{background: "linear-gradient(135deg,#3B1E54,#9B7EBD)"}}/>
-            </div>
-
-            <div className="flex flex-col items-center gap-2 text-center">
-              <p className="text-white text-base font-semibold tracking-wide">Analyzing Candidates</p>
-              <p className="text-[#D4BEE4] text-xs">Parsing resumes and scoring against the JD…</p>
-            </div>
-
-          </div>
-        </div>
-      )}
 
       {emailDialogMessage && (
         <div
