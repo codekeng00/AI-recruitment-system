@@ -30,12 +30,16 @@ interface Props {
   onInputChange: (val: string) => void
   onSend: (e: React.SyntheticEvent) => void
   onQuickSend?: (text: string) => void
+  // 当前激活的候选人（用于聊天上下文，NotebookLM 式聚焦源）
+  activeCandidateId?: string | null
+  activeCandidateName?: string | null
 }
 
 export default function ChatColumn({
   configOpen, jd, files, onConfigToggle, onJdChange, onFilesAdd, onFileRemove, onAnalyze, analysisError, isAnalyzing,
   analysisReady, candidateNames,
   messages, isLoading, chatError, chatInput, onInputChange, onSend, onQuickSend,
+  activeCandidateId, activeCandidateName,
 }: Props) {
   const bottomRef = useRef<HTMLDivElement>(null)
 
@@ -143,6 +147,15 @@ export default function ChatColumn({
           </div>
         )}
       </div>
+
+      {/* Active Candidate Context Indicator - NotebookLM style source focus */}
+      {activeCandidateName && (
+        <div className="px-3 py-1.5 text-xs text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/30 border-t border-indigo-200 dark:border-indigo-800 flex items-center gap-1.5">
+          <span>🎯</span>
+          <span>聚焦: <strong>{activeCandidateName}</strong></span>
+          <span className="text-slate-400 dark:text-slate-500 ml-auto text-[10px]">问题将自动关联此候选人</span>
+        </div>
+      )}
 
       {/* Input */}
       <div className="border-t border-slate-200 dark:border-slate-700 px-3 py-3 flex-shrink-0">

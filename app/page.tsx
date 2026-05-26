@@ -1,7 +1,7 @@
 "use client"
 
 import { useChat } from "@ai-sdk/react"
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import type { LeaderboardEntry, Step, WorkflowResult } from "@/lib/types"
 import { useDarkMode } from "@/hooks/useDarkMode"
 import Header from "@/components/Header"
@@ -34,6 +34,22 @@ export default function Home() {
   const [demoStep, setDemoStep] = useState<Step>(3)
   const [demoSelectedIdx, setDemoSelectedIdx] = useState(0)
 
+  // 跟踪当前激活/选中的候选人（用于聊天上下文，类似 NotebookLM 的"聚焦源"）
+  const [activeCandidateId, setActiveCandidateId] = useState<string | null>(null)
+  const [activeCandidateName, setActiveCandidateName] = useState<string | null>(null)
+
+  // 当 selectedIdx 或 analysisResult 变化时，自动更新 activeCandidate
+  useEffect(() => {
+    if (analysisResult?.candidates && analysisResult.candidates.length > 0 && selectedIdx >= 0 && selectedIdx < analysisResult.candidates.length) {
+      const candidate = analysisResult.candidates[selectedIdx]
+      setActiveCandidateId(candidate.id || null)
+      setActiveCandidateName(candidate.name || null)
+    } else {
+      setActiveCandidateId(null)
+      setActiveCandidateName(null)
+    }
+  }, [selectedIdx, analysisResult])
+
   const sendMessage = (text: string) => {
     append(
       { role: "user", content: text },
@@ -42,6 +58,9 @@ export default function Home() {
           sessionId: analysisResult?.session_id ?? null,
           analysisReport: analysisResult?.session_id ? null : analysisResult?.report ?? null,
           candidates: analysisResult?.session_id ? null : analysisResult?.candidates ?? null,
+          // 传递当前激活的候选人信息，帮助后端精准检索
+          activeCandidateId: activeCandidateId ?? null,
+          activeCandidateName: activeCandidateName ?? null,
         },
       },
     )
@@ -195,6 +214,8 @@ export default function Home() {
             onInputChange={setChatInput}
             onSend={handleSend}
             onQuickSend={handleQuickSend}
+            activeCandidateId={activeCandidateId}
+            activeCandidateName={activeCandidateName}
           />
           <ResultsColumn
             demoMode={demoMode}
