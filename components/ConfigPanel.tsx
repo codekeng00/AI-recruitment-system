@@ -142,7 +142,7 @@ export default function ConfigPanel({
         </button>
       </div>
 
-      <JdModal open={modalOpen} value={jd} onClose={handleModalClose} />
+      {modalOpen && <JdModal open={modalOpen} value={jd} onClose={handleModalClose} />}
     </>
   )
 }

@@ -31,6 +31,8 @@ export default function ResultsColumn({
   onSendEmailInvite, onSendLinkedInInvite, outreachPendingKey, outreachStatusByCandidate,
 }: Props) {
   const activeStep = demoMode ? demoStep : step
+  const analysisReady = Boolean(result)
+  const hasRankedCandidates = Boolean(result?.leaderboard?.length)
 
   return (
     <div className="flex-1 flex flex-col overflow-hidden">
@@ -41,7 +43,11 @@ export default function ResultsColumn({
           const s = (i + 1) as Step
           const realDone = !demoMode && step > s
           const isActive = activeStep === s
-          const clickable = demoMode || (!isAnalyzing && step > 0 && s <= step)
+          const clickable = demoMode || (!isAnalyzing && (
+            analysisReady
+              ? s === 3 || (s === 4 && hasRankedCandidates)
+              : step > 0 && s === step
+          ))
 
           return (
             <button
@@ -56,10 +62,16 @@ export default function ResultsColumn({
               disabled={!clickable}
               className={`flex-1 py-2.5 text-center text-sm font-medium border-b-2 transition-colors ${
                 realDone
-                  ? "text-green-600 border-green-500 hover:bg-green-50 dark:hover:bg-green-950/20 cursor-pointer"
+                  ? clickable
+                    ? "text-green-600 border-green-500 hover:bg-green-50 dark:hover:bg-green-950/20 cursor-pointer"
+                    : "text-green-600/50 border-green-500/50 cursor-not-allowed"
                   : isActive
-                  ? "text-[#3B1E54] dark:text-indigo-400 border-[#3B1E54] dark:border-indigo-400"
+                  ? clickable
+                    ? "text-[#3B1E54] dark:text-indigo-400 border-[#3B1E54] dark:border-indigo-400 cursor-pointer"
+                    : "text-[#3B1E54] dark:text-indigo-400 border-[#3B1E54] dark:border-indigo-400 cursor-default"
                   : demoMode
+                  ? "text-slate-500 dark:text-slate-400 border-transparent hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
+                  : clickable
                   ? "text-slate-500 dark:text-slate-400 border-transparent hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
                   : "text-slate-300 dark:text-slate-700 border-transparent cursor-not-allowed"
               }`}

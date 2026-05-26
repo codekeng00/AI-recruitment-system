@@ -62,6 +62,9 @@ export default function StepRanking({
   outreachPendingKey,
   outreachStatusByCandidate = {},
 }: Props) {
+  const [ready, setReady] = useState(false)
+  useEffect(() => { const t = setTimeout(() => setReady(true), 50); return () => clearTimeout(t) }, [])
+
   if (result?.status === "needs_clarification") {
     return (
       <div className="p-6 flex flex-col gap-4">
@@ -151,18 +154,27 @@ export default function StepRanking({
       }))
 
   const podium = candidates.slice(0, 3)
-  const [ready, setReady] = useState(false)
-  useEffect(() => { const t = setTimeout(() => setReady(true), 50); return () => clearTimeout(t) }, [])
 
   return (
     <div className="p-6 flex flex-col gap-5">
-      <p className="text-xs text-slate-500 dark:text-slate-400 text-center">
-        Analysis complete - click a candidate to view their backend report
-      </p>
+      <div className="text-center bg-[#D4BEE4]/25 dark:bg-indigo-950/30 border border-[#9B7EBD]/40 dark:border-indigo-800 rounded-lg px-4 py-3">
+        <p className="text-sm font-semibold text-[#3B1E54] dark:text-indigo-300">
+          Click a podium bar or ranking row to open Details & Report.
+        </p>
+        <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+          The selected candidate report opens in step 4.
+        </p>
+      </div>
 
       <div className="flex items-end justify-center gap-6">
         {podium.map((c, pos) => (
-          <button key={`${c.name}-${pos}`} onClick={() => onSelect(pos)} className="flex flex-col items-center gap-1 group">
+          <button
+            key={`${c.name}-${pos}`}
+            onClick={() => onSelect(pos)}
+            className="flex flex-col items-center gap-2 group cursor-pointer rounded-lg px-2 py-1 transition hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-[#9B7EBD] focus:ring-offset-2 dark:focus:ring-offset-slate-950"
+            title="Open Details & Report"
+            aria-label={`Open Details & Report for ${c.name}`}
+          >
             <span className="text-xs font-bold text-slate-500 dark:text-slate-400">#{pos + 1}</span>
             <div
               className="w-16 rounded-t-xl group-hover:brightness-110"
@@ -173,7 +185,7 @@ export default function StepRanking({
                 transition: `height 0.7s cubic-bezier(0.34,1.56,0.64,1) ${pos * 120}ms`,
               }}
             />
-            <span className="text-sm font-semibold text-slate-800 dark:text-slate-100 max-w-24 truncate">{c.name}</span>
+            <span className="text-sm font-semibold text-slate-800 dark:text-slate-100 max-w-32 truncate">{c.name}</span>
             <span className="text-base font-bold text-[#3B1E54] dark:text-indigo-400">
               <CountUp to={c.score} delay={pos * 120} />
             </span>
@@ -194,13 +206,24 @@ export default function StepRanking({
           return (
             <div
               key={`${c.name}-${i}`}
-              className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:border-[#9B7EBD] dark:hover:border-indigo-500 hover:shadow-sm rounded-xl px-4 py-3 flex flex-col gap-2 transition animate-fade-in-up"
+              role="button"
+              tabIndex={0}
+              onClick={() => onSelect(i)}
+              onKeyDown={event => {
+                if (event.key === "Enter" || event.key === " ") {
+                  event.preventDefault()
+                  onSelect(i)
+                }
+              }}
+              className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:border-[#9B7EBD] dark:hover:border-indigo-500 hover:shadow-sm rounded-xl px-4 py-3 flex flex-col gap-2 transition animate-fade-in-up cursor-pointer"
               style={{ animationDelay: `${i * 80}ms` }}
             >
               <div className="flex items-center gap-3">
                 <button
                   onClick={() => onSelect(i)}
-                  className="min-w-0 flex-1 flex items-center gap-3 text-left"
+                  className="min-w-0 flex-1 flex items-center gap-3 text-left rounded-md cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#9B7EBD] focus:ring-offset-2 dark:focus:ring-offset-slate-900"
+                  title="Open Details & Report"
+                  aria-label={`Open Details & Report for ${c.name}`}
                 >
                   <span className="text-xs font-bold text-slate-400 w-7 flex-shrink-0">#{i + 1}</span>
                   <span className="flex-1 text-base font-semibold text-slate-800 dark:text-slate-100 truncate">{c.name}</span>
@@ -217,7 +240,10 @@ export default function StepRanking({
                 <div className="flex items-center gap-2 flex-shrink-0">
                   <button
                     type="button"
-                    onClick={() => onSendEmailInvite?.(c)}
+                    onClick={event => {
+                      event.stopPropagation()
+                      onSendEmailInvite?.(c)
+                    }}
                     disabled={emailDisabled}
                     className="px-2.5 py-1.5 rounded-md border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed"
                     title={!c.email ? "No candidate email detected" : "Send email invite"}
@@ -226,7 +252,10 @@ export default function StepRanking({
                   </button>
                   <button
                     type="button"
-                    onClick={() => onSendLinkedInInvite?.(c)}
+                    onClick={event => {
+                      event.stopPropagation()
+                      onSendLinkedInInvite?.(c)
+                    }}
                     disabled={linkedinDisabled}
                     className="px-2.5 py-1.5 rounded-md border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed"
                   >
