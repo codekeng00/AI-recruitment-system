@@ -29,6 +29,7 @@ export default function Home() {
   const [isAnalyzing, setIsAnalyzing] = useState(false)
   const [outreachPendingKey, setOutreachPendingKey] = useState<string | null>(null)
   const [outreachStatusByCandidate, setOutreachStatusByCandidate] = useState<Record<string, string>>({})
+  const [emailDialogMessage, setEmailDialogMessage] = useState("")
 
   const [demoMode, setDemoMode] = useState(false)
   const [demoStep, setDemoStep] = useState<Step>(3)
@@ -49,6 +50,15 @@ export default function Home() {
       setActiveCandidateName(null)
     }
   }, [selectedIdx, analysisResult])
+
+  useEffect(() => {
+    if (!emailDialogMessage) return
+    const handler = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setEmailDialogMessage("")
+    }
+    document.addEventListener("keydown", handler)
+    return () => document.removeEventListener("keydown", handler)
+  }, [emailDialogMessage])
 
   const [mobileTab, setMobileTab] = useState<"chat" | "results">("chat")
 
@@ -169,13 +179,20 @@ export default function Home() {
         }
       }
 
+      const emailAddress = candidate.email || payload.recipient || payload.original_recipient
+      const emailSentMessage = emailAddress
+        ? `The interview invitation has been sent to ${emailAddress}.`
+        : "The interview invitation has been sent."
+
       const statusText = channel === "email" && payload.status === "sent"
-        ? payload.maildrop_inbox
-          ? `Email accepted by SMTP. Check Maildrop inbox: ${payload.maildrop_inbox}`
-          : "Email accepted by SMTP"
+        ? emailSentMessage
         : channel === "email" && payload.status === "sent_demo"
-        ? "Email sent: demo outbox record created"
+        ? emailSentMessage
         : `${channel === "email" ? "Email" : "LinkedIn"} ${payload.status}: ${payload.message_type || "invite"}`
+
+      if (channel === "email" && (payload.status === "sent" || payload.status === "sent_demo")) {
+        setEmailDialogMessage(emailSentMessage)
+      }
 
       setOutreachStatusByCandidate(prev => ({
         ...prev,
@@ -296,6 +313,46 @@ export default function Home() {
               <p className="text-[#D4BEE4] text-xs">Parsing resumes and scoring against the JD…</p>
             </div>
 
+          </div>
+        </div>
+      )}
+
+      {emailDialogMessage && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center animate-overlay-in px-4"
+          style={{ background: "rgba(15,10,25,0.58)", backdropFilter: "blur(4px)" }}
+          onClick={() => setEmailDialogMessage("")}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="email-sent-dialog-title"
+            aria-describedby="email-sent-dialog-message"
+            className="w-full max-w-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-2xl p-5 animate-slide-up"
+            onClick={event => event.stopPropagation()}
+          >
+            <div className="flex items-start gap-3">
+              <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-green-100 text-green-700 dark:bg-green-950/60 dark:text-green-300">
+                <span className="text-sm font-bold">OK</span>
+              </div>
+              <div className="min-w-0 flex-1">
+                <p id="email-sent-dialog-title" className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                  Invitation Sent
+                </p>
+                <p id="email-sent-dialog-message" className="mt-1 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+                  {emailDialogMessage}
+                </p>
+              </div>
+            </div>
+            <div className="mt-5 flex justify-end">
+              <button
+                type="button"
+                onClick={() => setEmailDialogMessage("")}
+                className="rounded-lg bg-[#3B1E54] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#2e1642] focus:outline-none focus:ring-2 focus:ring-[#9B7EBD] focus:ring-offset-2 dark:focus:ring-offset-slate-900"
+              >
+                OK
+              </button>
+            </div>
           </div>
         </div>
       )}

@@ -16,11 +16,8 @@ export default function JdModal({ open, value, onClose }: Props) {
   useLayoutEffect(() => { onCloseRef.current = onClose }, [onClose])
 
   useEffect(() => {
-    if (open) {
-      setDraft(value)
-      textareaRef.current?.focus()
-    }
-  }, [open, value])
+    if (open) textareaRef.current?.focus()
+  }, [open])
 
   useEffect(() => {
     if (!open) return
