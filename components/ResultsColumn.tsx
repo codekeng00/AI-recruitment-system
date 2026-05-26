@@ -17,6 +17,7 @@ interface Props {
   selectedIdx: number
   onSelect: (i: number) => void
   files: string[]
+  resumeFiles?: File[]
   result: WorkflowResult | null
   isAnalyzing: boolean
   onSendEmailInvite?: (candidate: LeaderboardEntry) => void
@@ -27,7 +28,7 @@ interface Props {
 
 export default function ResultsColumn({
   demoMode, demoStep, demoSelectedIdx, onDemoStepChange, onDemoSelect,
-  step, onStepChange, selectedIdx, onSelect, files, result, isAnalyzing,
+  step, onStepChange, selectedIdx, onSelect, files, resumeFiles, result, isAnalyzing,
   onSendEmailInvite, onSendLinkedInInvite, outreachPendingKey, outreachStatusByCandidate,
 }: Props) {
   const activeStep = demoMode ? demoStep : step
@@ -97,7 +98,7 @@ export default function ResultsColumn({
           <>
             {step === 0 && <EmptyState />}
             {step === 1 && <StepJD profile={result?.requirement_profile} isLoading={isAnalyzing} />}
-            {step === 2 && <StepResumes files={files} result={result ?? undefined} isAnalyzing={isAnalyzing} />}
+            {step === 2 && <StepResumes files={files} resumeFiles={resumeFiles} result={result ?? undefined} isAnalyzing={isAnalyzing} />}
             {step === 3 && (
               <StepRanking
                 result={result}

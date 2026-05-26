@@ -265,6 +265,7 @@ export default function Home() {
               selectedIdx={selectedIdx}
               onSelect={setSelectedIdx}
               files={files}
+              resumeFiles={resumeFiles}
               result={analysisResult}
               isAnalyzing={isAnalyzing}
               onSendEmailInvite={(candidate) => sendOutreach(candidate, "email")}

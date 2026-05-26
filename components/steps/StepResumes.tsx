@@ -4,11 +4,12 @@ const DEMO_FILES = ["zhang_san_resume.pdf", "li_si_resume.pdf", "wang_wu_resume.
 
 interface Props {
   files: string[]
+  resumeFiles?: File[]
   result?: WorkflowResult
   isAnalyzing?: boolean
 }
 
-export default function StepResumes({ files, result, isAnalyzing }: Props) {
+export default function StepResumes({ files, resumeFiles, result, isAnalyzing }: Props) {
   const names = files.length > 0 ? files : DEMO_FILES
   const candidates = result?.candidates ?? []
   const checkpoints = result?.human_checkpoints?.filter(item => item.stage === "resume_quality_gate") ?? []
@@ -29,8 +30,23 @@ export default function StepResumes({ files, result, isAnalyzing }: Props) {
           <p className="mt-1">{String(item.required_action)}</p>
         </div>
       ))}
-      {rows.map((candidate, i) => (
-        <div key={`${candidate.name}-${i}`} className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-4 py-3 flex items-center gap-3">
+      {rows.map((candidate, i) => {
+        const file = resumeFiles?.[i]
+        const handleOpen = file
+          ? () => {
+              const url = URL.createObjectURL(file)
+              window.open(url, "_blank", "noopener,noreferrer")
+              setTimeout(() => URL.revokeObjectURL(url), 10000)
+            }
+          : undefined
+
+        return (
+        <div
+          key={`${candidate.name}-${i}`}
+          onClick={handleOpen}
+          className={`bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-4 py-3 flex items-center gap-3 transition ${handleOpen ? "cursor-pointer hover:border-[#9B7EBD] dark:hover:border-indigo-500 hover:shadow-sm" : ""}`}
+          title={handleOpen ? "Click to open file" : undefined}
+        >
           <span className="text-xs font-semibold text-slate-400 dark:text-slate-500 w-8">DOC</span>
           <div className="flex-1 min-w-0">
             <span className="block text-xs text-slate-700 dark:text-slate-200 truncate">{candidate.name}</span>
@@ -54,7 +70,8 @@ export default function StepResumes({ files, result, isAnalyzing }: Props) {
             <span className="text-xs text-slate-400 dark:text-slate-500">—</span>
           )}
         </div>
-      ))}
+        )
+      })}
     </div>
   )
 }
