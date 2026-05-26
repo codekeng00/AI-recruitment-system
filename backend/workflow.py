@@ -79,6 +79,10 @@ class RecruitingState(TypedDict, total=False):
     learning_signals: list[dict]
     human_checkpoints: list[dict]
     evidence_records: list[dict]
+    # Chat Q&A state: tracks which candidate the user is currently asking about
+    active_candidate_id: str
+    active_candidate_name: str
+    active_skill_matrix: dict
 
 
 MAX_NODE_RETRIES = 1
