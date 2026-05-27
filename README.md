@@ -70,10 +70,3 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000) in your browser.
 
-## Branching Strategy
-
-| Branch | Purpose |
-|---|---|
-| `main` | Production-ready, merge via PR only |
-| `feat/<name>` | Feature branches, PR into main when done |
-| `chore/<name>` | Cleanup or config changes |
