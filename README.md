@@ -1,16 +1,8 @@
 # AI Recruitment Assistant
 
-An AI-powered recruitment tool that helps HR teams find the best-matched candidates for a job description. Upload resumes, input a JD, and get ranked results with scoring, analysis reports, and recommended interview questions.
+An AI-powered recruitment platform that automates the full hiring pipeline — from parsing job descriptions and resumes, to ranking candidates, generating interview questions, and sending outreach emails or LinkedIn messages.
 
-## Features
-
-- Two-column layout: chat panel + step-by-step results panel
-- Collapsible analysis config (JD input + resume upload)
-- Progressive results: Parse JD → Parse Resumes → Rankings → Details & Report
-- Resume parsing for TXT, PDF, DOCX, scanned PDFs, and image resumes with OCR support
-- Candidate ranking with podium visualization and score ring
-- Demo mode for presenting mock data without running real analysis
-- Dark mode support
+Built with Next.js (frontend + API) and a Python multi-agent backend (LangGraph). Uses ChromaDB for semantic search and supports OCR for scanned resumes.
 
 ## Getting Started
 
@@ -23,73 +15,60 @@ cd ai_marathon_2026
 
 ### 2. Install dependencies
 
+**Frontend:**
 ```bash
 npm install
-py -m pip install -r backend/requirements.txt
 ```
 
-OCR for scanned PDFs and image resumes also requires the Tesseract OCR engine to be installed and available on your PATH.
+**Backend (Python):** create a virtual environment first, then install:
+```bash
+python3 -m venv .venv
+source .venv/bin/activate   # Windows: .venv\Scripts\activate
+pip install -r backend/requirements.txt
+```
 
-### 3. Set up environment variables
+OCR for scanned PDFs and image resumes requires [Tesseract](https://github.com/tesseract-ocr/tesseract) to be installed and available on your PATH.
 
-Create a `.env.local` file in the project root:
+### 3. Start ChromaDB (optional)
+
+ChromaDB improves semantic resume matching. If not running, the backend falls back to TF-IDF scoring automatically.
+
+With the venv activated:
+```bash
+chroma run --host localhost --port 8000
+```
+
+### 4. Set up environment variables
 
 ```bash
 cp .env.example .env.local
 ```
 
-Then open `.env.local` and fill in your API key:
+Open `.env.local` and fill in the required values:
 
-```env
-CHUTES_API_KEY=your_api_key_here
-```
+| Variable | Description |
+|---|---|
+| `CHUTES_API_KEY` | API key for the Chutes AI LLM provider ([chutes.ai](https://chutes.ai)) |
+| `CHROMA_URL` | ChromaDB server URL (default: `http://localhost:8000`) |
+| `OUTREACH_FROM` | Sender name and email for outreach emails |
+| `OUTREACH_RECRUITER_NAME` | Recruiter name shown in email templates |
+| `OUTREACH_EMAIL_MODE` | `smtp` for real delivery, `file` to write to `data/outbox` (demo) |
+| `OUTREACH_PHONE_CALL_URL` | Calendly or scheduling link included in outreach |
+| `OUTREACH_EMAIL_RECIPIENT_OVERRIDE` | (Optional) Route all emails to one inbox during demos |
+| `SMTP_HOST` | SMTP server hostname |
+| `SMTP_PORT` | SMTP port (usually `587`) |
+| `SMTP_SECURE` | `true` for TLS, `false` for STARTTLS |
+| `SMTP_USER` | SMTP login username |
+| `SMTP_PASS` | SMTP login password |
+| `LINKEDIN_OUTREACH_MODE` | `simulate` (logs only) or `live` |
 
-> Get your API key from [Chutes AI](https://chutes.ai). Each team member needs their own key, or share one key within the team.
-
-### 4. Run the development server
+### 5. Run the app
 
 ```bash
 npm run dev
 ```
 
 Open [http://localhost:3000](http://localhost:3000) in your browser.
-
-## Project Structure
-
-```
-app/
-  page.tsx              # Main page — state management and layout
-  globals.css           # Global styles and Tailwind config
-  api/chat/route.js     # AI chat API route
-
-components/
-  Header.tsx            # Top bar (Demo toggle, dark mode)
-  ConfigPanel.tsx       # Collapsible JD input + resume upload
-  ChatColumn.tsx        # Left column — chat interface
-  ResultsColumn.tsx     # Right column — step progress + results
-  steps/
-    EmptyState.tsx      # Empty state before analysis
-    StepJD.tsx          # Step 1: JD parsing view
-    StepResumes.tsx     # Step 2: Resume parsing view
-    StepRanking.tsx     # Step 3: Candidate ranking
-    StepDetail.tsx      # Step 4: Candidate detail + interview questions
-
-data/
-  candidates.ts         # Mock candidate data (replace with real API later)
-
-lib/
-  types.ts              # Shared TypeScript types
-  constants.ts          # Shared constants
-
-hooks/
-  useDarkMode.ts        # Dark mode state with localStorage persistence
-```
-
-## Environment Variables
-
-| Variable | Description |
-|---|---|
-| `CHUTES_API_KEY` | API key for the Chutes AI LLM provider |
 
 ## Branching Strategy
 
