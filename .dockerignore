@@ -1,0 +1,15 @@
+.git
+.next
+node_modules
+.env
+.env.local
+.venv
+__pycache__
+*.py[cod]
+npm-debug.log*
+data/sessions
+data/feedback
+data/outbox
+sample_resume
+Crashpad
+CrashpadMetrics*.pma
