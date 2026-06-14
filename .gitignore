@@ -27,6 +27,10 @@ __pycache__/
 
 # production
 /build
+/.wrangler/
+/worker-configuration.d.ts
+/.open-next/
+/cloudflare-env.d.ts
 
 # misc
 .DS_Store
