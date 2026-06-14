@@ -4,23 +4,17 @@
   "private": true,
   "scripts": {
     "dev": "next dev --webpack",
-    "build": "next build",
+    "build": "next build --webpack",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
+    "deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",
+    "cf:deploy": "npm run deploy",
+    "cf:typegen": "wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts"
   },
   "dependencies": {
-    "@ai-sdk/openai": "^1.3.24",
-    "@ai-sdk/openai-compatible": "^2.0.47",
-    "@ai-sdk/react": "^1.2.12",
-    "@chutes-ai/ai-sdk-provider": "^0.1.2",
-    "@langchain/core": "^0.3.75",
-    "@langchain/langgraph": "^0.4.9",
-    "@langchain/openai": "^0.6.11",
-    "ai": "^4.3.19",
-    "chromadb": "^3.0.14",
-    "langchain": "^0.3.33",
+    "@opennextjs/cloudflare": "^1.19.11",
     "next": "16.2.6",
-    "nodemailer": "^8.0.8",
     "react": "19.2.4",
     "react-dom": "19.2.4"
   },
@@ -32,6 +26,7 @@
     "eslint": "^9",
     "eslint-config-next": "16.2.6",
     "tailwindcss": "^4",
-    "typescript": "^5"
+    "typescript": "^5",
+    "wrangler": "^4.100.0"
   }
 }

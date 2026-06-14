@@ -1,0 +1,31 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "ai-recruitment-system",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-06-14",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "ai-recruitment-system",
+      "database_id": "335ed0ab-a48a-4cdc-be58-7088c0e66ae1",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "ai": {
+    "binding": "AI"
+  },
+  "vars": {
+    "OUTREACH_RECRUITER_NAME": "Recruitment Team",
+    "OUTREACH_EMAIL_MODE": "demo",
+    "LINKEDIN_OUTREACH_MODE": "simulate"
+  },
+  "observability": {
+    "enabled": true,
+    "head_sampling_rate": 1
+  }
+}

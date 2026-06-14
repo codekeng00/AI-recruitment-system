@@ -2,6 +2,7 @@
 
 import { useRef, useEffect } from "react"
 import ConfigPanel from "./ConfigPanel"
+import type { Step } from "@/lib/types"
 
 interface Message {
   id: string
@@ -31,15 +32,19 @@ interface Props {
   onSend: (e: React.SyntheticEvent) => void
   onQuickSend?: (text: string) => void
   // 当前激活的候选人（用于聊天上下文，NotebookLM 式聚焦源）
-  activeCandidateId?: string | null
   activeCandidateName?: string | null
+  demoMode?: boolean
+  demoStep?: Step
+  onDemoStepChange?: (step: Step) => void
+  onExitDemo?: () => void
 }
 
 export default function ChatColumn({
   configOpen, jd, files, onConfigToggle, onJdChange, onFilesAdd, onFileRemove, onAnalyze, analysisError, isAnalyzing,
   analysisReady, candidateNames,
   messages, isLoading, chatError, chatInput, onInputChange, onSend, onQuickSend,
-  activeCandidateId, activeCandidateName,
+  activeCandidateName,
+  demoMode, demoStep, onDemoStepChange, onExitDemo,
 }: Props) {
   const bottomRef = useRef<HTMLDivElement>(null)
 
@@ -59,22 +64,77 @@ export default function ChatColumn({
   return (
     <div className="flex flex-col h-full w-full min-h-0 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-700">
 
-      <ConfigPanel
-        open={configOpen}
-        jd={jd}
-        files={files}
-        onToggle={onConfigToggle}
-        onJdChange={onJdChange}
-        onFilesAdd={onFilesAdd}
-        onFileRemove={onFileRemove}
-        onAnalyze={onAnalyze}
-        analysisError={analysisError}
-        isAnalyzing={isAnalyzing}
-      />
+      {demoMode ? (
+        <div className="border-b border-[#9B7EBD]/40 bg-[#D4BEE4]/20 p-4 dark:border-indigo-800 dark:bg-indigo-950/30">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <p className="text-sm font-semibold text-[#3B1E54] dark:text-indigo-300">Guided demo</p>
+              <p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+                Explore a completed workflow using sample data. No files are uploaded and no AI quota is used.
+              </p>
+            </div>
+            <span className="shrink-0 rounded-full bg-green-100 px-2 py-1 text-[10px] font-semibold text-green-700 dark:bg-green-950 dark:text-green-300">
+              Free
+            </span>
+          </div>
+          <div className="mt-3 grid grid-cols-2 gap-2">
+            {["JD analysis", "Resume parsing", "Candidate ranking", "Detailed report"].map((label, index) => {
+              const target = (index + 1) as Step
+              return (
+                <button
+                  key={label}
+                  type="button"
+                  onClick={() => onDemoStepChange?.(target)}
+                  className={`rounded-lg border px-3 py-2 text-left text-xs transition ${
+                    demoStep === target
+                      ? "border-[#3B1E54] bg-[#3B1E54] text-white"
+                      : "border-[#9B7EBD]/40 bg-white text-slate-700 hover:border-[#9B7EBD] dark:bg-slate-900 dark:text-slate-200"
+                  }`}
+                >
+                  <span className="mr-1 font-bold">{index + 1}.</span> {label}
+                </button>
+              )
+            })}
+          </div>
+          <button
+            type="button"
+            onClick={onExitDemo}
+            className="mt-3 w-full rounded-lg border border-[#3B1E54] px-3 py-2 text-xs font-semibold text-[#3B1E54] transition hover:bg-[#3B1E54] hover:text-white dark:border-indigo-400 dark:text-indigo-300"
+          >
+            Analyze my own candidates
+          </button>
+        </div>
+      ) : (
+        <ConfigPanel
+          open={configOpen}
+          jd={jd}
+          files={files}
+          onToggle={onConfigToggle}
+          onJdChange={onJdChange}
+          onFilesAdd={onFilesAdd}
+          onFileRemove={onFileRemove}
+          onAnalyze={onAnalyze}
+          analysisError={analysisError}
+          isAnalyzing={isAnalyzing}
+        />
+      )}
 
       {/* Messages */}
       <div className="flex-1 overflow-y-auto px-4 py-4">
-        {messages.length === 0 ? (
+        {demoMode ? (
+          <div className="flex h-full flex-col items-center justify-center gap-4 text-center">
+            <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#3B1E54] text-xl font-bold text-white">AI</div>
+            <div>
+              <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">Sample workflow ready</p>
+              <p className="mt-1 max-w-xs text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+                Use the tour steps above or the results tabs. Candidate rows open score evidence and interview questions.
+              </p>
+            </div>
+            <div className="max-w-xs rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-200">
+              Evidence chat and outreach become active after you run a real analysis.
+            </div>
+          </div>
+        ) : messages.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-full gap-3 text-center">
             {analysisReady ? (
               <>
@@ -194,11 +254,11 @@ export default function ChatColumn({
             onChange={e => onInputChange(e.target.value)}
             onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); onSend(e) } }}
             placeholder={"Ask a follow-up, e.g. Why is Zhang San ranked first?\n(Enter to send · Shift+Enter for new line)"}
-            disabled={isLoading}
+            disabled={isLoading || demoMode}
           />
           <button
             type="submit"
-            disabled={isLoading || !chatInput.trim()}
+            disabled={isLoading || demoMode || !chatInput.trim()}
             className="bg-[#3B1E54] hover:bg-[#2e1642] disabled:bg-slate-200 dark:disabled:bg-slate-700 text-white disabled:text-slate-400 dark:disabled:text-slate-500 px-4 py-2 rounded-xl text-xs font-medium transition self-end"
           >
             Send

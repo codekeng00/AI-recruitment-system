@@ -1,6 +1,5 @@
 "use client"
 
-import { useChat } from "@ai-sdk/react"
 import { useState, useEffect } from "react"
 import type { LeaderboardEntry, Step, WorkflowResult } from "@/lib/types"
 import { useDarkMode } from "@/hooks/useDarkMode"
@@ -8,14 +7,33 @@ import Header from "@/components/Header"
 import ChatColumn from "@/components/ChatColumn"
 import ResultsColumn from "@/components/ResultsColumn"
 
+interface AnalysisResponse {
+  error?: string
+  result?: WorkflowResult
+}
+
+interface OutreachResponse {
+  status?: string
+  reason?: string
+  recipient?: string
+  original_recipient?: string
+  linkedin_url?: string
+  message?: string
+  message_type?: string
+}
+
+interface ChatMessage {
+  id: string
+  role: "user" | "assistant"
+  content: string
+}
+
 export default function Home() {
   const { dark, toggleDark } = useDarkMode()
 
-  const { messages, append, status, error } = useChat({
-    api: "/api/chat",
-    keepLastMessageOnError: true,
-  })
-  const isLoading = status === "submitted" || status === "streaming"
+  const [messages, setMessages] = useState<ChatMessage[]>([])
+  const [isLoading, setIsLoading] = useState(false)
+  const [chatError, setChatError] = useState("")
   const [chatInput, setChatInput] = useState("")
 
   const [configOpen, setConfigOpen] = useState(true)
@@ -34,10 +52,17 @@ export default function Home() {
   const [demoMode, setDemoMode] = useState(false)
   const [demoStep, setDemoStep] = useState<Step>(3)
   const [demoSelectedIdx, setDemoSelectedIdx] = useState(0)
+  const [showWelcome, setShowWelcome] = useState(false)
 
   // 跟踪当前激活/选中的候选人（用于聊天上下文，类似 NotebookLM 的"聚焦源"）
   const [activeCandidateId, setActiveCandidateId] = useState<string | null>(null)
   const [activeCandidateName, setActiveCandidateName] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!window.localStorage.getItem("ai-recruitment-welcome-seen")) {
+      setShowWelcome(true)
+    }
+  }, [])
 
   // 当 selectedIdx 或 analysisResult 变化时，自动更新 activeCandidate
   useEffect(() => {
@@ -62,20 +87,38 @@ export default function Home() {
 
   const [mobileTab, setMobileTab] = useState<"chat" | "results">("chat")
 
-  const sendMessage = (text: string) => {
-    append(
-      { role: "user", content: text },
-      {
-        body: {
+  const sendMessage = async (text: string) => {
+    const cleanText = text.trim()
+    if (!cleanText || isLoading) return
+    const userMessage: ChatMessage = { id: crypto.randomUUID(), role: "user", content: cleanText }
+    const nextMessages = [...messages, userMessage]
+    setMessages(nextMessages)
+    setChatError("")
+    setIsLoading(true)
+    try {
+      const response = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          messages: nextMessages,
           sessionId: analysisResult?.session_id ?? null,
           analysisReport: analysisResult?.session_id ? null : analysisResult?.report ?? null,
           candidates: analysisResult?.session_id ? null : analysisResult?.candidates ?? null,
-          // 传递当前激活的候选人信息，帮助后端精准检索
-          activeCandidateId: activeCandidateId ?? null,
-          activeCandidateName: activeCandidateName ?? null,
-        },
-      },
-    )
+          activeCandidateId,
+          activeCandidateName,
+        }),
+      })
+      const payload = await response.json() as { answer?: string; error?: string }
+      if (!response.ok || !payload.answer) throw new Error(payload.error || "Chat response failed.")
+      setMessages(current => [
+        ...current,
+        { id: crypto.randomUUID(), role: "assistant", content: payload.answer as string },
+      ])
+    } catch (error) {
+      setChatError(error instanceof Error ? error.message : "Chat response failed.")
+    } finally {
+      setIsLoading(false)
+    }
   }
 
   const handleSend = (e: React.SyntheticEvent) => {
@@ -115,9 +158,9 @@ export default function Home() {
         method: "POST",
         body: formData,
       })
-      const payload = await response.json()
+      const payload = await response.json() as AnalysisResponse
 
-      if (!response.ok) {
+      if (!response.ok || !payload.result) {
         throw new Error(payload.error ?? "Analysis failed.")
       }
 
@@ -133,9 +176,30 @@ export default function Home() {
     }
   }
 
-  const toggleDemo = () => {
-    setDemoMode(d => !d)
+  const enterDemo = () => {
+    setDemoMode(true)
+    setDemoStep(3)
     setDemoSelectedIdx(0)
+    setConfigOpen(false)
+    setMobileTab("results")
+    setShowWelcome(false)
+    window.localStorage.setItem("ai-recruitment-welcome-seen", "true")
+  }
+
+  const exitDemo = () => {
+    setDemoMode(false)
+    setConfigOpen(true)
+    setMobileTab("chat")
+  }
+
+  const toggleDemo = () => {
+    if (demoMode) exitDemo()
+    else enterDemo()
+  }
+
+  const dismissWelcome = () => {
+    setShowWelcome(false)
+    window.localStorage.setItem("ai-recruitment-welcome-seen", "true")
   }
 
   const sendOutreach = async (candidate: LeaderboardEntry, channel: "email" | "linkedin") => {
@@ -162,7 +226,7 @@ export default function Home() {
           force: channel === "email",
         }),
       })
-      const payload = await response.json()
+      const payload = await response.json() as OutreachResponse
 
       if (!response.ok) {
         throw new Error(payload.reason || "Outreach failed.")
@@ -244,13 +308,19 @@ export default function Home() {
               candidateNames={analysisResult?.candidates?.map((c: { name: string }) => c.name) ?? []}
               messages={messages}
               isLoading={isLoading}
-              chatError={error?.message}
+              chatError={chatError}
               chatInput={chatInput}
               onInputChange={setChatInput}
               onSend={handleSend}
               onQuickSend={handleQuickSend}
-              activeCandidateId={activeCandidateId}
               activeCandidateName={activeCandidateName}
+              demoMode={demoMode}
+              demoStep={demoStep}
+              onDemoStepChange={(nextStep) => {
+                setDemoStep(nextStep)
+                setMobileTab("results")
+              }}
+              onExitDemo={exitDemo}
             />
           </div>
           <div className={`${mobileTab === "results" ? "flex" : "hidden"} md:flex flex-col flex-1 min-w-0 overflow-hidden`}>
@@ -330,6 +400,57 @@ export default function Home() {
               >
                 OK
               </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {showWelcome && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center px-4 animate-overlay-in"
+          style={{ background: "rgba(15,10,25,0.62)", backdropFilter: "blur(5px)" }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="welcome-title"
+            className="w-full max-w-lg overflow-hidden rounded-2xl border border-white/20 bg-white shadow-2xl dark:bg-slate-900"
+          >
+            <div className="bg-gradient-to-br from-[#3B1E54] to-[#9B7EBD] px-6 py-6 text-white">
+              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-purple-100">First-time tour</p>
+              <h2 id="welcome-title" className="mt-2 text-2xl font-bold">See a complete recruitment analysis</h2>
+              <p className="mt-2 text-sm leading-relaxed text-purple-50">
+                Explore sample candidates, ranking evidence, detailed reports, and interview questions in under a minute.
+              </p>
+            </div>
+            <div className="p-6">
+              <div className="grid grid-cols-2 gap-3 text-xs text-slate-600 dark:text-slate-300">
+                {["JD requirements", "Resume extraction", "Candidate ranking", "Interview guide"].map((item, index) => (
+                  <div key={item} className="rounded-lg border border-slate-200 p-3 dark:border-slate-700">
+                    <span className="mr-2 font-bold text-[#3B1E54] dark:text-indigo-300">{index + 1}</span>
+                    {item}
+                  </div>
+                ))}
+              </div>
+              <p className="mt-4 text-xs text-slate-500 dark:text-slate-400">
+                The demo uses built-in sample data and does not upload files or consume AI usage.
+              </p>
+              <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+                <button
+                  type="button"
+                  onClick={dismissWelcome}
+                  className="rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-600 transition hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+                >
+                  Use my own data
+                </button>
+                <button
+                  type="button"
+                  onClick={enterDemo}
+                  className="rounded-lg bg-[#3B1E54] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#2e1642]"
+                >
+                  Start guided demo
+                </button>
+              </div>
             </div>
           </div>
         </div>
